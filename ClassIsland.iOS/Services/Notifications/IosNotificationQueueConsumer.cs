@@ -8,6 +8,7 @@ using ClassIsland.Core.Enums.Notification;
 using ClassIsland.Core.Models.Notification;
 using ClassIsland.Core.Models.Notification.Templates;
 using ClassIsland.iOS.Services.Platform;
+using ClassIsland.Platforms.Abstraction;
 using ClassIsland.Platforms.Abstraction.Services;
 using ClassIsland.Services;
 using UserNotifications;
@@ -82,7 +83,8 @@ internal sealed class IosNotificationQueueConsumer : INotificationConsumer, IDis
     public int QueuedNotificationCount =>
         Volatile.Read(ref _queuedNotificationCount);
 
-    public bool AcceptsNotificationRequests => Volatile.Read(ref _disposed) == 0;
+    public bool AcceptsNotificationRequests => Volatile.Read(ref _disposed) == 0 &&
+        IosNotificationQueueRoutingPolicy.ShouldConsumeInSystemQueue(PlatformServices.MainWindowOverlayService);
 
     public void ReceiveNotifications(
         IReadOnlyList<NotificationPlayingTicket> notificationRequests)
@@ -452,7 +454,7 @@ internal sealed class IosNotificationQueueConsumer : INotificationConsumer, IDis
         if (Interlocked.Add(
                 ref _queuedNotificationCount,
                 -releasedTicketCount) != 0 ||
-            Volatile.Read(ref _disposed) != 0)
+            !AcceptsNotificationRequests)
         {
             return;
         }
