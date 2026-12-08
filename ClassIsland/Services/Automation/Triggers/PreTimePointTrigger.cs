@@ -68,6 +68,9 @@ public class PreTimePointTrigger(ILessonsService lessonsService, IExactTimeServi
             }
 
             var targetTime = targetStartTime - TimeSpanHelper.FromSecondsSafe(Settings.TimeSeconds);
+            // 提前量跨越午夜时，目标时刻落在前一天，已经过去，不应触发。
+            // 同时避免 TimeOnly.FromTimeSpan 对负值抛出 ArgumentOutOfRangeException。
+            if (targetTime < TimeSpan.Zero) return;
             var targetTime2 = new DateTime(DateOnly.FromDateTime(now), TimeOnly.FromTimeSpan(targetTime));
             //Console.WriteLine($"{LastCheckTime} {targetTime} {targetTimePoint.StartSecond} {now}");
             if (LastCheckTime < targetTime2 && targetTime2 <= now)

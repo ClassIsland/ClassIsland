@@ -91,9 +91,16 @@ public class AutomationService : ObservableRecipient, IAutomationService
         if (!ProfileService.IsCurrentProfileTrusted) return;
 
         var currentTime = ExactTimeService.GetCurrentLocalDateTime();
+        var lastTimeOfDay = LastActionRunTime.TimeOfDay;
+        var currentTimeOfDay = currentTime.TimeOfDay;
+        // 跨午夜后 TimeOfDay 会回退，此时「上一轮之后到午夜」和「午夜到当前时刻」的时间点都应触发；
+        // 只用 TimeOfDay 做区间比较的话，零点前后的时间点行动永远不会触发
+        var isCrossMidnight = currentTimeOfDay < lastTimeOfDay;
         var triggerActions = LessonsService.CurrentClassPlan?.TimeLayout?.Layouts
-            .Where(x => x.TimeType == 3 && x.StartTime > LastActionRunTime.TimeOfDay &&
-                        x.StartTime <= currentTime.TimeOfDay)
+            .Where(x => x.TimeType == 3 &&
+                        (isCrossMidnight
+                            ? x.StartTime > lastTimeOfDay || x.StartTime <= currentTimeOfDay
+                            : x.StartTime > lastTimeOfDay && x.StartTime <= currentTimeOfDay))
             .ToList();
         LastActionRunTime = currentTime;
         if (triggerActions == null) return;

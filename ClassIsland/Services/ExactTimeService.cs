@@ -183,7 +183,9 @@ public class ExactTimeService : ObservableRecipient, IExactTimeService
         var systemTime = DateTime.Now;
         if (SettingsService.Settings.IsExactTimeEnabled)
         {
-            if (Math.Abs((LastSystemTime - systemTime).TotalMilliseconds - TimeGetStopwatch.ElapsedMilliseconds) > 30_000.0 && !WaitingForSystemTimeChanged)
+            // 墙钟增量应为 systemTime - LastSystemTime，与单调计时增量比较；
+            // 若写成 LastSystemTime - systemTime，差值约为增量的两倍，会在间隔稍长时误判为时间突变
+            if (Math.Abs((systemTime - LastSystemTime).TotalMilliseconds - TimeGetStopwatch.ElapsedMilliseconds) > 30_000.0 && !WaitingForSystemTimeChanged)
             {
                 WaitingForSystemTimeChanged = true;
                 Logger.LogInformation("检测到系统时间突变，已暂停返回的时间并重新同步时间");

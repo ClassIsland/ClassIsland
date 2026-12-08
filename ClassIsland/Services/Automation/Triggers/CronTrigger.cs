@@ -29,18 +29,21 @@ public class CronTrigger : TriggerBase<CronTriggerSettings>
         LoadCron();
     }
 
-    private async Task CronWorker()
+    private async Task CronWorker(CancellationToken cancellationToken)
     {
-        while (_stopCancellationTokenSource?.IsCancellationRequested == false)
+        while (!cancellationToken.IsCancellationRequested)
         {
-            if (_crontab == null)
+            var crontab = _crontab;
+            if (crontab == null)
             {
+                // 没有可用的表达式时不能让出 CPU，否则这里会变成死循环
+                await Task.Delay(1000, cancellationToken);
                 continue;
             }
 
             var now = ExactTimeService.GetCurrentLocalDateTime();
-            await Task.Delay(_crontab.GetSleepTimeSpan(now), _stopCancellationTokenSource.Token);
-            if (_stopCancellationTokenSource.IsCancellationRequested)
+            await Task.Delay(crontab.GetSleepTimeSpan(now), cancellationToken);
+            if (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
@@ -67,8 +70,12 @@ public class CronTrigger : TriggerBase<CronTriggerSettings>
 
             var now = ExactTimeService.GetCurrentLocalDateTime();
             Logger.LogInformation("cron 表达式解析成功，下次触发时间：{}", _crontab.GetNextOccurrence(now).ToLongTimeString());
-            _stopCancellationTokenSource = new CancellationTokenSource();
-            Task.Factory.StartNew(CronWorker, TaskCreationOptions.LongRunning);
+            // 每个 worker 持有自己的取消令牌，避免旧 worker 读到被替换后的新令牌而与新 worker 并存
+            var cancellationTokenSource = new CancellationTokenSource();
+            _stopCancellationTokenSource = cancellationTokenSource;
+            var token = cancellationTokenSource.Token;
+            // StartNew 返回的是 Task<Task>，必须 Unwrap 才能让内层异常被观察到
+            Task.Factory.StartNew(() => CronWorker(token), TaskCreationOptions.LongRunning).Unwrap();
         }
         catch (TimeCrontabException ex)
         {

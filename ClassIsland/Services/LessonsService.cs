@@ -240,29 +240,66 @@ public class LessonsService : ObservableRecipient, ILessonsService
         PropertyChanging += OnPropertyChanging;
 
 
-        CurrentTimeStateChanged += async (_, _) =>
-        {
-            Logger.LogInformation("发出时间状态改变事件。");
-            await IpcService.BroadcastNotificationAsync(IpcRoutedNotifyIds.CurrentTimeStateChangedNotifyId);
-        };
-        OnClass += async (_, _) =>
-        {
-            Logger.LogInformation("发出上课事件。");
-            await IpcService.BroadcastNotificationAsync(IpcRoutedNotifyIds.OnClassNotifyId);
-        };
-        OnBreakingTime += async (_, _) =>
-        {
-            Logger.LogInformation("发出下课事件。");
-            await IpcService.BroadcastNotificationAsync(IpcRoutedNotifyIds.OnBreakingTimeNotifyId);
-        };
-        OnAfterSchool += async (_, _) =>
-        {
-            Logger.LogInformation("发出放学事件。");
-            await IpcService.BroadcastNotificationAsync(IpcRoutedNotifyIds.OnAfterSchoolNotifyId);
-        };
+        // 事件处理器是 async void，广播失败时必须自行捕获异常，否则会变成未处理异常导致进程崩溃
+        CurrentTimeStateChanged += (_, _) => BroadcastCurrentTimeStateChanged();
+        OnClass += (_, _) => BroadcastOnClass();
+        OnBreakingTime += (_, _) => BroadcastOnBreakingTime();
+        OnAfterSchool += (_, _) => BroadcastOnAfterSchool();
 
         ProcessLessons();  // 防止在课程服务初始化后因没有更新课表获取到错误的信息
         StartMainTimer();
+    }
+
+    private async void BroadcastCurrentTimeStateChanged()
+    {
+        Logger.LogInformation("发出时间状态改变事件。");
+        try
+        {
+            await IpcService.BroadcastNotificationAsync(IpcRoutedNotifyIds.CurrentTimeStateChangedNotifyId);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "广播时间状态改变事件失败。");
+        }
+    }
+
+    private async void BroadcastOnClass()
+    {
+        Logger.LogInformation("发出上课事件。");
+        try
+        {
+            await IpcService.BroadcastNotificationAsync(IpcRoutedNotifyIds.OnClassNotifyId);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "广播上课事件失败。");
+        }
+    }
+
+    private async void BroadcastOnBreakingTime()
+    {
+        Logger.LogInformation("发出下课事件。");
+        try
+        {
+            await IpcService.BroadcastNotificationAsync(IpcRoutedNotifyIds.OnBreakingTimeNotifyId);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "广播下课事件失败。");
+        }
+    }
+
+    private async void BroadcastOnAfterSchool()
+    {
+        Logger.LogInformation("发出放学事件。");
+        try
+        {
+            await IpcService.BroadcastNotificationAsync(IpcRoutedNotifyIds.OnAfterSchoolNotifyId);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "广播放学事件失败。");
+        }
     }
 
     private void OnPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -452,8 +489,13 @@ public class LessonsService : ObservableRecipient, ILessonsService
             }
             else if (currentTimeLayoutItem.TimeType == 1)
             {
-                currentSubject = Subject.Breaking;
-                currentSubject.Name = currentTimeLayoutItem.BreakNameText;
+                // 不能直接改写 Subject.Breaking：它是全局共享的静态实例，
+                // 就地修改会让所有引用它的地方看到最后一次的课间名
+                currentSubject = new Subject
+                {
+                    Initial = Subject.Breaking.Initial,
+                    Name = currentTimeLayoutItem.BreakNameText
+                };
                 currentState = TimeState.Breaking;
             }
             isLessonConfirmed = true;
