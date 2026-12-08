@@ -87,7 +87,7 @@ public class WebRequestHelper(Uri? baseUri = null, bool phainon = false)
                 retryTime *= 2;
                 // 注意要使用浮点除法，否则整数除法会让抖动值恒为 0
                 var jitterFactor = RandomNumberGenerator.GetInt32(0, 500) / 1000.0;
-                var realRetryTime = retryTime + retryTime * jitterFactor;
+                var realRetryTime = retryTime + (retryTime * jitterFactor);
                 if (i < retries)
                 {
                     await Task.Run(() => cancellationToken.Value.WaitHandle.WaitOne(realRetryTime), cancellationToken.Value);

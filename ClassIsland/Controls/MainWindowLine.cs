@@ -729,64 +729,15 @@ public class MainWindowLine : ContentControl, INotificationConsumer
             var request = CurrentNotificationRequest = ticket.Request;
             var settings = ticket.Settings;
             Logger.LogTrace("nid = {notificationId}, tid={ticketId}", request.GetHashCode(), ticket.GetHashCode());
-            
-            var mask = request.MaskContent;
-            var overlay = request.OverlayContent;
-            Logger.LogInformation("处理通知请求：{} {}", request.MaskContent, request.OverlayContent);
-            var cancellationToken = request.CancellationTokenSource.Token;
 
-            PreProcessNotificationContent(mask);
-            
+            PreProcessNotificationContent(request.MaskContent);
+
             try
             {
-                if (request.MaskContent.Duration > TimeSpan.Zero && !cancellationToken.IsCancellationRequested)
+                if (request.MaskContent.Duration > TimeSpan.Zero && !request.CancellationTokenSource.Token.IsCancellationRequested)
                 {
-                    PseudoClasses.Set(":mask-anim", false);
-                    PseudoClasses.Set(":overlay-out", false);
-                    PseudoClasses.Set(":mask-in", false);
-                    PseudoClasses.Set(":mask-out", false);
                     notificationsShowed = true;
-                    MaskContent = request.MaskContent;  // 加载 Mask 元素
-                    if (settings.IsNotificationTopmostEnabled && SettingsService.Settings.AllowNotificationTopmost)
-                    {
-                        MainWindow.AcquireTopmostLock(TopmostLock);
-                    }
-                    else
-                    {
-                        MainWindow.ReleaseTopmostLock(TopmostLock);
-                    }
-                    
-                    PseudoClasses.Set(":mask-anim", true);
-                    PseudoClasses.Set(":mask-in", true);
-                    PseudoClasses.Set(":overlay-anim", false);
-
-                    // 播放提醒特效
-                    if (settings.IsNotificationEffectEnabled && SettingsService.Settings.AllowNotificationEffect &&
-                        !IsAllComponentsHid && SettingsService.Settings.IsMainWindowVisible && !request.MaskSession.HasSoundsPlayed)
-                    {
-                        var center = GetCenter();
-                        TopmostEffectWindow.PlayEffect(new RippleEffect(center, MaskContent.Color));
-                    }
-
-                    await ticket.ProcessMask();
-                    if (overlay is null || cancellationToken.IsCancellationRequested || overlay.Duration <= TimeSpan.Zero)
-                    {
-                        PseudoClasses.Set(":overlay-anim", true);
-                        PseudoClasses.Set(":mask-in", false);
-                        PseudoClasses.Set(":mask-out", true);
-                        PseudoClasses.Set(":overlay-in", false);
-                        PseudoClasses.Set(":overlay-out", true);
-                    }
-                    else
-                    {
-                        PreProcessNotificationContent(overlay);
-                        OverlayContent = overlay;
-                        PseudoClasses.Set(":mask-out", true);
-                        PseudoClasses.Set(":mask-in", false);
-                        PseudoClasses.Set(":overlay-out", false);
-                        PseudoClasses.Set(":overlay-in", true);
-                        await ticket.ProcessOverlay();
-                    }
+                    await PlayNotificationTicketAsync(ticket, request, settings);
                 }
             }
             catch (TaskCanceledException)
@@ -807,7 +758,7 @@ public class MainWindowLine : ContentControl, INotificationConsumer
                 PseudoClasses.Set(":overlay-out", true);
                 PseudoClasses.Set(":overlay-in", false);
             }
-            
+
             _notificationPlayingTickets.Remove(ticket);
             var notifications = NotificationHostService.PullNotificationRequests();
             foreach (var newRequest in notifications)
@@ -826,6 +777,61 @@ public class MainWindowLine : ContentControl, INotificationConsumer
         }
         stopNotificationSoundCts?.Dispose();
         MainWindow.ReleaseTopmostLock(TopmostLock);
+    }
+
+    /// <summary>
+    /// 播放单个通知票据的遮罩与叠加内容。
+    /// </summary>
+    private async Task PlayNotificationTicketAsync(NotificationPlayingTicket ticket, NotificationRequest request,
+        INotificationSettings settings)
+    {
+        var overlay = request.OverlayContent;
+        var cancellationToken = request.CancellationTokenSource.Token;
+
+        PseudoClasses.Set(":mask-anim", false);
+        PseudoClasses.Set(":overlay-out", false);
+        PseudoClasses.Set(":mask-in", false);
+        PseudoClasses.Set(":mask-out", false);
+        MaskContent = request.MaskContent;  // 加载 Mask 元素
+        if (settings.IsNotificationTopmostEnabled && SettingsService.Settings.AllowNotificationTopmost)
+        {
+            MainWindow.AcquireTopmostLock(TopmostLock);
+        }
+        else
+        {
+            MainWindow.ReleaseTopmostLock(TopmostLock);
+        }
+
+        PseudoClasses.Set(":mask-anim", true);
+        PseudoClasses.Set(":mask-in", true);
+        PseudoClasses.Set(":overlay-anim", false);
+
+        // 播放提醒特效
+        if (settings.IsNotificationEffectEnabled && SettingsService.Settings.AllowNotificationEffect &&
+            !IsAllComponentsHid && SettingsService.Settings.IsMainWindowVisible && !request.MaskSession.HasSoundsPlayed)
+        {
+            var center = GetCenter();
+            TopmostEffectWindow.PlayEffect(new RippleEffect(center, MaskContent.Color));
+        }
+
+        await ticket.ProcessMask();
+        if (overlay is null || cancellationToken.IsCancellationRequested || overlay.Duration <= TimeSpan.Zero)
+        {
+            PseudoClasses.Set(":overlay-anim", true);
+            PseudoClasses.Set(":mask-in", false);
+            PseudoClasses.Set(":mask-out", true);
+            PseudoClasses.Set(":overlay-in", false);
+            PseudoClasses.Set(":overlay-out", true);
+            return;
+        }
+
+        PreProcessNotificationContent(overlay);
+        OverlayContent = overlay;
+        PseudoClasses.Set(":mask-out", true);
+        PseudoClasses.Set(":mask-in", false);
+        PseudoClasses.Set(":overlay-out", false);
+        PseudoClasses.Set(":overlay-in", true);
+        await ticket.ProcessOverlay();
     }
 
     public int QueuedNotificationCount => _notificationQueue.Count;
