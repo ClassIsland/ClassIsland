@@ -24,7 +24,11 @@ public class DesktopService : IDesktopService
             }
             else
             {
-                File.Delete(path);
+                // 快捷方式可能已被其它程序删除，File.Delete 在文件不存在时会抛出异常
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
             }
             
         }

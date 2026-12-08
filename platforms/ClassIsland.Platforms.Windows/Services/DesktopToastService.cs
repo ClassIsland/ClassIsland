@@ -124,19 +124,25 @@ public class DesktopToastService : IDesktopToastService, IDisposable
                     return sourceUri;
                 case "avares":
                 {
-                    var stream = AssetLoader.Open(sourceUri);
+                    using var stream = AssetLoader.Open(sourceUri);
                     var imagePath = Path.GetTempFileName();
-                    await using var fileStream = File.Create(imagePath);
-                    await stream.CopyToAsync(fileStream);
+                    await using (var fileStream = File.Create(imagePath))
+                    {
+                        await stream.CopyToAsync(fileStream);
+                    }
+
                     return new Uri(imagePath);
                 }
                 case "http" or "https":
                 {
                     var imagePath = Path.GetTempFileName();
-                    var client = new HttpClient();
-                    var stream = await client.GetStreamAsync(sourceUri);
-                    await using var fileStream = File.Create(imagePath);
-                    await stream.CopyToAsync(fileStream);
+                    using var client = new HttpClient();
+                    using var stream = await client.GetStreamAsync(sourceUri);
+                    await using (var fileStream = File.Create(imagePath))
+                    {
+                        await stream.CopyToAsync(fileStream);
+                    }
+
                     return new Uri(imagePath);
                 }
             }
