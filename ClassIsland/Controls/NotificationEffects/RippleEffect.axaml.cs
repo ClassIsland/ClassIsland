@@ -72,9 +72,10 @@ public partial class RippleEffect : UserControl, INotificationEffectControl
         CenterY = cy;
         var topLevel = TopLevel.GetTopLevel(this);
         var r11 = Math.Sqrt(Math.Pow(cx, 2) + Math.Pow(cy, 2));
-        var r12 = Math.Sqrt(Math.Pow(topLevel?.Width ?? 0 - cx, 2) + Math.Pow(cy, 2));
-        var r21 = Math.Sqrt(Math.Pow(cx, 2) + Math.Pow(topLevel?.Height ?? 0  - cy, 2));
-        var r22 = Math.Sqrt(Math.Pow(topLevel?.Width ?? 0  - cx, 2) + Math.Pow(topLevel?.Height ?? 0  - cy, 2));
+        // 注意：?? 的优先级低于减法，必须加括号，否则会被解析为 topLevel?.Width ?? (0 - cx)
+        var r12 = Math.Sqrt(Math.Pow((topLevel?.Width ?? 0) - cx, 2) + Math.Pow(cy, 2));
+        var r21 = Math.Sqrt(Math.Pow(cx, 2) + Math.Pow((topLevel?.Height ?? 0) - cy, 2));
+        var r22 = Math.Sqrt(Math.Pow((topLevel?.Width ?? 0) - cx, 2) + Math.Pow((topLevel?.Height ?? 0) - cy, 2));
         var r = Math.Ceiling(((List<double>) [r11, r12, r21, r22]).Max());
 
         EllipseSize = EllipseMain.Width = EllipseMain.Height = r * 2;

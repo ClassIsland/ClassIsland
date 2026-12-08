@@ -66,15 +66,23 @@ public class FileBrowserButton : Button
         // 启动异步操作以打开对话框。
         if (!IsFolder)
         {
+            List<string> files;
             PopupHelper.DisableAllPopups();
-            var files = await PlatformServices.FilePickerService.OpenFilesPickerAsync(new FilePickerOpenOptions
+            // 必须在 finally 中恢复弹窗，否则对话框抛出异常时全局弹窗会一直保持禁用状态
+            try
             {
-                SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(StartFolder),
-                FileTypeFilter = FileTypes.AsReadOnly(),
-                AllowMultiple = false,
-                SuggestedFileName = CurrentPath
-            }, TopLevel.GetTopLevel(this) ?? AppBase.Current.GetRootWindow());
-            PopupHelper.RestoreAllPopups();
+                files = await PlatformServices.FilePickerService.OpenFilesPickerAsync(new FilePickerOpenOptions
+                {
+                    SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(StartFolder),
+                    FileTypeFilter = FileTypes.AsReadOnly(),
+                    AllowMultiple = false,
+                    SuggestedFileName = CurrentPath
+                }, TopLevel.GetTopLevel(this) ?? AppBase.Current.GetRootWindow());
+            }
+            finally
+            {
+                PopupHelper.RestoreAllPopups();
+            }
 
             if (files.Count > 0)
             {
@@ -83,14 +91,21 @@ public class FileBrowserButton : Button
         }
         else
         {
+            List<string> folders;
             PopupHelper.DisableAllPopups();
-            var folders = await PlatformServices.FilePickerService.OpenFoldersPickerAsync(new FolderPickerOpenOptions()
+            try
             {
-                SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(StartFolder),
-                AllowMultiple = false,
-                SuggestedFileName = CurrentPath
-            }, TopLevel.GetTopLevel(this) ?? AppBase.Current.GetRootWindow());
-            PopupHelper.RestoreAllPopups();
+                folders = await PlatformServices.FilePickerService.OpenFoldersPickerAsync(new FolderPickerOpenOptions()
+                {
+                    SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(StartFolder),
+                    AllowMultiple = false,
+                    SuggestedFileName = CurrentPath
+                }, TopLevel.GetTopLevel(this) ?? AppBase.Current.GetRootWindow());
+            }
+            finally
+            {
+                PopupHelper.RestoreAllPopups();
+            }
 
             if (folders.Count > 0)
             {

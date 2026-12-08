@@ -164,6 +164,9 @@ public class TimeLineListControl : ListBox
         // Get the item's position and size from Canvas.Top and its height
         var itemTop = Canvas.GetTop(container);
         var itemHeight = container.Bounds.Height;
+        // 容器不在 Canvas 中时 Canvas.GetTop 返回 NaN，写入 NaN 偏移会让滚动视图状态异常
+        if (double.IsNaN(itemTop) || double.IsNaN(itemHeight))
+            return;
 
         // Calculate the offset to center the item
         var viewportHeight = scrollViewer.Viewport.Height;

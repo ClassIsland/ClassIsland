@@ -101,7 +101,14 @@ public partial class TimeLineListItemExpandingAdornerControl : UserControl
     {
         type ??= [0, 1];
         var validTimePoints = TimeLayout.Where(x => type.Contains(x.TimeType)).ToList();
-        var index = validTimePoints.IndexOf(TimePoint) - 1;
+        var currentIndex = validTimePoints.IndexOf(TimePoint);
+        // 当前时间点不在列表中（例如分割线被 type 过滤掉了），没有上一个时间点
+        if (currentIndex < 0)
+        {
+            return null;
+        }
+
+        var index = currentIndex - 1;
         if (index >= 0 && index < validTimePoints.Count)
         {
             return validTimePoints[index];
@@ -121,7 +128,14 @@ public partial class TimeLineListItemExpandingAdornerControl : UserControl
     {
         type ??= [0, 1];
         var validTimePoints = TimeLayout.Where(x => type.Contains(x.TimeType)).ToList();
-        var index = validTimePoints.IndexOf(TimePoint) + 1;
+        var currentIndex = validTimePoints.IndexOf(TimePoint);
+        // 当前时间点不在列表中（例如分割线被 type 过滤掉了），没有下一个时间点
+        if (currentIndex < 0)
+        {
+            return null;
+        }
+
+        var index = currentIndex + 1;
         if (index >= 0 && index < validTimePoints.Count)
         {
             return validTimePoints[index];

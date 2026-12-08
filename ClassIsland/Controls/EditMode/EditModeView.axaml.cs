@@ -401,7 +401,13 @@ public partial class EditModeView : UserControl
         var raw = Path.Combine(Services.ComponentsService.ComponentSettingsPath, $"{name}.json");
         var d = name + " - 副本.json";
         var d1 = Path.Combine(Services.ComponentsService.ComponentSettingsPath, $"{d}");
-        File.Copy(raw, d1);
+        if (!File.Exists(raw))
+        {
+            return;
+        }
+
+        // 目标文件可能已经存在（例如连续复制两次），File.Copy 会直接抛出 IOException
+        File.Copy(raw, d1, true);
         ViewModel.ComponentsService.RefreshConfigs();
     }
 

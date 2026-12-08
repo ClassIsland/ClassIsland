@@ -75,6 +75,11 @@ public partial class SlideComponent : ComponentBase<SlideComponentSettings>
         }
         bool[] flag = new bool[Settings.Children.Count];
         int count = 0;
+        // 子项可能在上一轮后被删除，这里先修正越界的 SelectedIndex
+        if (SelectedIndex < 0 || SelectedIndex >= Settings.Children.Count)
+        {
+            SelectedIndex = 0;
+        }
         // flag用于避免重复检查，count用于记录已检查的组件数
         do
         {
@@ -149,10 +154,19 @@ public partial class SlideComponent : ComponentBase<SlideComponentSettings>
 
     private void ChildrenOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (Settings.Children.Count - e.NewItems?.Count <= 0)
+        // 删除子项时 e.NewItems 为 null，此时上面的表达式恒为 false，需要单独处理
+        if (e.Action == NotifyCollectionChangedAction.Remove ||
+            Settings.Children.Count - (e.NewItems?.Count ?? 0) <= 0)
         {
             SelectedIndex = 0;
         }
+
+        // 保证 SelectedIndex 不会指向已被删除的子项
+        if (SelectedIndex < 0 || SelectedIndex >= Settings.Children.Count)
+        {
+            SelectedIndex = 0;
+        }
+
         CreateRandomPlaylist();
     }
 

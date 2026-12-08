@@ -265,7 +265,12 @@ public partial class SettingsWindowNew : MyWindow, INavigationPageFactory
         {
             var stream = AssetLoader.Open(new Uri("avares://ClassIsland/Assets/Tellings.txt"));
 
-            var sayings = await new StreamReader(stream).ReadToEndAsync();
+            string sayings;
+            using (var reader = new StreamReader(stream))
+            {
+                sayings = await reader.ReadToEndAsync();
+            }
+
             ViewModel.EchoCaveTextsAll = [..sayings.Split(Environment.NewLine)];
         }
         if (ViewModel.EchoCaveTexts.Count <= 0)
@@ -274,7 +279,9 @@ public partial class SettingsWindowNew : MyWindow, INavigationPageFactory
             var countRaw = collection.Count;
             for (var i = 0; i < countRaw; i++)
             {
-                var randomIndex = Random.Shared.Next(0, collection.Count - 1);
+                // Random.Next 的上界不包含在内，且上界必须大于下界，
+                // 否则集合只剩一个元素时 Next(0, 0) 会抛出 ArgumentOutOfRangeException
+                var randomIndex = Random.Shared.Next(0, collection.Count);
                 ViewModel.EchoCaveTexts.Add(collection[randomIndex]);
                 collection.RemoveAt(randomIndex);
             }
