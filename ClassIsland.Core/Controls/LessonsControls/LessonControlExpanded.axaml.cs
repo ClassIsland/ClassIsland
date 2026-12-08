@@ -47,6 +47,11 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
     /// 当前课间对应的科目缓存。
     /// </summary>
     private Subject? _breakSubject;
+
+    /// <summary>
+    /// 当前订阅了属性变化的时间点，用于在切换或卸载时解除订阅。
+    /// </summary>
+    private TimeLayoutItem? _subscribedTimeLayoutItem;
     private bool _attachedToVisualTree = false;
     private string _detailedInfoText = "";
     private double _progressPercent = 0.0;
@@ -182,6 +187,20 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
         }
     }
 
+    /// <summary>
+    /// 解除对当前时间点的属性变化订阅。
+    /// </summary>
+    private void UnsubscribeTimeLayoutItem()
+    {
+        if (_subscribedTimeLayoutItem == null)
+        {
+            return;
+        }
+
+        _subscribedTimeLayoutItem.PropertyChanged -= OnTimeLayoutItemPropertyChanged;
+        _subscribedTimeLayoutItem = null;
+    }
+
     private IExactTimeService? ExactTimeService { get; set; }
 
     /// <inheritdoc />
@@ -194,11 +213,14 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
         this.GetObservable(CurrentTimeLayoutItemProperty).Subscribe(item =>
         {
             // 时间点的课间名称可能在档案设置里被修改，
-            // 这里订阅其属性变化，名称变了就刷新缓存的科目
+            // 这里订阅其属性变化，名称变了就刷新缓存的科目。
+            // 切换时间点时必须先解除旧时间点的订阅，
+            // 否则档案长期持有的时间点会通过事件处理器保留已经退场的控件。
+            UnsubscribeTimeLayoutItem();
             if (item != null)
             {
-                item.PropertyChanged -= OnTimeLayoutItemPropertyChanged;
                 item.PropertyChanged += OnTimeLayoutItemPropertyChanged;
+                _subscribedTimeLayoutItem = item;
             }
 
             UpdateSubject();
@@ -217,12 +239,23 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attachedToVisualTree = true;
+        // 重新挂载时恢复对时间点的订阅，并刷新一次显示内容
+        // （卸载期间课间名称可能被修改过）
+        if (_subscribedTimeLayoutItem == null && CurrentTimeLayoutItem != null)
+        {
+            CurrentTimeLayoutItem.PropertyChanged += OnTimeLayoutItemPropertyChanged;
+            _subscribedTimeLayoutItem = CurrentTimeLayoutItem;
+        }
+
+        UpdateSubject();
         UpdateLiveUpdateSettings();
     }
     
     private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attachedToVisualTree = false;
+        // 控件退场时解除订阅，避免时间点通过事件处理器保留已经退场的控件
+        UnsubscribeTimeLayoutItem();
         UpdateLiveUpdateSettings();
     }
 

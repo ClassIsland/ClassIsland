@@ -102,34 +102,37 @@ public class AutomationService : ObservableRecipient, IAutomationService
         var isClockRollback = currentTime.Date == lastRunTime.Date && currentTimeOfDay < lastTimeOfDay;
 
         List<TimeLayoutItem>? triggerActions = null;
-        if (!isClockRollback)
+        // 当前课表为空说明课表加载被关闭，或当天没有课表安排，
+        // 此时不应触发任何行动（包括跨零点需要补发的前一天的行动）
+        var currentLayouts = LessonsService.CurrentClassPlan?.TimeLayout?.Layouts;
+        if (!isClockRollback && currentLayouts != null)
         {
             if (isNewDay)
             {
                 // 跨零点时区间被分成两段：
-                // 上一轮到午夜之间的时间点属于前一天，要用前一天的课表判断；
+                // 上一轮到午夜之间的时间点属于前一天，要用上一轮实际生效的时间表判断；
                 // 午夜之后的时间点属于当天，用当前课表判断。
                 // 否则新课表里的晚间行动会被当成昨天遗漏的行动，提前近一天触发。
                 triggerActions = [];
-                var previousLayouts = LessonsService.GetClassPlanByDate(lastRunTime)?.TimeLayout?.Layouts;
-                if (previousLayouts != null)
+                if (_lastTickActionTimeLayoutItems != null)
                 {
-                    triggerActions.AddRange(previousLayouts.Where(x => x.TimeType == 3 && x.StartTime > lastTimeOfDay));
+                    triggerActions.AddRange(_lastTickActionTimeLayoutItems.Where(x => x.StartTime > lastTimeOfDay));
                 }
 
-                var currentLayouts = LessonsService.CurrentClassPlan?.TimeLayout?.Layouts;
-                if (currentLayouts != null)
-                {
-                    triggerActions.AddRange(currentLayouts.Where(x => x.TimeType == 3 && x.StartTime <= currentTimeOfDay));
-                }
+                triggerActions.AddRange(currentLayouts.Where(x => x.TimeType == 3 && x.StartTime <= currentTimeOfDay));
             }
             else
             {
-                triggerActions = LessonsService.CurrentClassPlan?.TimeLayout?.Layouts
+                triggerActions = currentLayouts
                     .Where(x => x.TimeType == 3 && x.StartTime > lastTimeOfDay && x.StartTime <= currentTimeOfDay)
                     .ToList();
             }
         }
+
+        // 记录本轮实际生效的时间点行动，供下一轮跨零点时使用。
+        // 不能在跨零点时按日期重新查询课表：课程服务在发出本事件前已经清理了
+        // 过期的临时课表与到期的课表群，重新查询拿到的并不是前一天实际生效的课表。
+        _lastTickActionTimeLayoutItems = currentLayouts?.Where(x => x.TimeType == 3).ToList();
 
         LastActionRunTime = currentTime;
         if (triggerActions == null) return;
@@ -498,4 +501,9 @@ public class AutomationService : ObservableRecipient, IAutomationService
     }
 
     DateTime LastActionRunTime { get; set; }
+
+    /// <summary>
+    /// 上一轮实际生效的时间点行动，用于跨零点时判断前一天遗漏的行动。
+    /// </summary>
+    List<TimeLayoutItem>? _lastTickActionTimeLayoutItems;
 }
