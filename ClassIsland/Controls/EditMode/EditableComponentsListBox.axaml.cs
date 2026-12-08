@@ -212,7 +212,8 @@ public partial class EditableComponentsListBox : ListBox
         index = Math.Min(list.Count - 1, index);
 
         var newSettings = ConfigureFileHelper.CopyObject(settings);
-        list.Insert(index, newSettings);
+        // 副本应当插入到原组件之后，插入到原位置会把副本排到原组件前面
+        list.Insert(index + 1, newSettings);
         SelectedItem = newSettings;
     }
 

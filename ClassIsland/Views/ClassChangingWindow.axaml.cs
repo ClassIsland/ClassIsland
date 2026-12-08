@@ -122,7 +122,11 @@ public partial class ClassChangingWindow : MyWindow
         {
             return;
         }
-        var cp = ViewModel.ProfileService.Profile.ClassPlans[key];
+        if (!ViewModel.ProfileService.Profile.ClassPlans.TryGetValue(key, out var cp))
+        {
+            this.ShowWarningToast("找不到要换课的课表。");
+            return;
+        }
         var aI = GetSubjectIndex(ViewModel.SourceIndex);
         var bI = 0;
         if (aI < 0 || aI >= ClassPlan.Classes.Count)
@@ -153,6 +157,8 @@ public partial class ClassChangingWindow : MyWindow
                 return;
             }
 
+            // 记录换课前的科目，否则审计日志里的来源科目 id 始终为空
+            a = cp.Classes[aI].SubjectId;
             cp.Classes[aI].SubjectId = ViewModel.TargetSubjectIndex;
         }
 

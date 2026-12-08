@@ -12,6 +12,7 @@ using Avalonia.Platform;
 using ClassIsland.Core;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Abstractions.Services.Management;
+using ClassIsland.Core.Extensions;
 using ClassIsland.Services.Management;
 using ClassIsland.Shared.Models.Profile;
 
@@ -247,7 +248,12 @@ public class ProfileService : IProfileService, INotifyPropertyChanged
         {
             return null;
         }
-        var cp = Profile.ClassPlans[id];
+        if (!Profile.ClassPlans.TryGetValue(id, out var cp))
+        {
+            Logger.LogWarning("找不到要创建临时层的课表：{}", id);
+            return null;
+        }
+
         timeLayoutId ??= cp.TimeLayoutId;
         var newCp = DuplicateJson(cp);
 
@@ -368,12 +374,37 @@ public class ProfileService : IProfileService, INotifyPropertyChanged
         var dow = today.DayOfWeek;
         var dayOffset = 0;
         var dd = today.Date - SettingsService.Settings.SingleWeekStartTime.Date;
-        var dw = Math.Floor(dd.TotalDays / 7) + 1;
+        var totalElapsedWeeks = (int)Math.Floor(dd.TotalDays / 7);
         foreach (var classPlan in classPlans)
         {
-            var w = (int)dw % classPlan.TimeRule.WeekCountDivTotal;
+            var total = classPlan.TimeRule.WeekCountDivTotal;
+            // 总周数非法（0 或负数）时跳过该课表，避免除零
+            if (total <= 0)
+            {
+                continue;
+            }
+
+            // 当前处于该轮换周期的第几周（1-based）。
+            // 与 LessonsService.GetCyclePositionsByDate() 保持一致，必须计入 MultiWeekRotationOffset。
+            var cycleOffset = SettingsService.Settings.MultiWeekRotationOffset.GetValueOrDefault(total);
+            var positionInCycle = (totalElapsedWeeks + cycleOffset) % total;
+            if (positionInCycle < 0)
+            {
+                positionInCycle += total;
+            }
+
+            var currentWeek = positionInCycle + 1;
+
+            // 不参与轮换的课表每周都生效
+            var divOffset = classPlan.TimeRule.WeekCountDiv == 0
+                ? 0
+                : (classPlan.TimeRule.WeekCountDiv + total - currentWeek) % total;
+            if (divOffset < 0)
+            {
+                divOffset += total;
+            }
+
             var baseOffset = (int)(classPlan.TimeRule.WeekDay - dow);
-            var divOffset = (classPlan.TimeRule.WeekCountDiv + classPlan.TimeRule.WeekCountDivTotal - w) % classPlan.TimeRule.WeekCountDivTotal;
             var finalOffset = baseOffset + (divOffset * 7);
             if (finalOffset < 0)
             {

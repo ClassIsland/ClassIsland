@@ -55,7 +55,11 @@ public class ClassPlan : AttachableSettingsObject
     {
         if (TimeLayout == null)
             return [];
-        var timeLayoutMap = Classes.ToDictionary(x => x.CurrentTimeLayoutItem, x => x);
+        // 多个课程可能指向同一个时间点（例如索引越界时都会解析到静态的 TimeLayoutItem.Empty），
+        // 直接 ToDictionary 会因重复键抛出 ArgumentException，这里按时间点分组后取第一项
+        var timeLayoutMap = Classes
+            .GroupBy(x => x.CurrentTimeLayoutItem)
+            .ToDictionary(g => g.Key, g => g.First());
         var displayTimePoints = TimeLayout.Layouts
             .Where(x => x.TimeType is 0 or 1 or 2)
             .ToList();
@@ -514,7 +518,8 @@ public class ClassPlan : AttachableSettingsObject
 
     internal void RemoveTimePointSafe(TimeLayoutItem timePoint)
     {
-        foreach (var i in from i in Classes where i.CurrentTimeLayoutItem == timePoint select i)
+        // 必须先物化再删除：在遍历 Classes 的同时删除元素会导致集合被修改异常
+        foreach (var i in (from i in Classes where i.CurrentTimeLayoutItem == timePoint select i).ToList())
         {
             Classes.Remove(i);
         }

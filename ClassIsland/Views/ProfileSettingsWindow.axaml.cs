@@ -1046,7 +1046,15 @@ public partial class ProfileSettingsWindow : MyWindow
                             this.ShowWarningToast("没有合适的位置来插入新的时间点。");
                             return;
                         }
-                        baseSec = selected.StartTime - lastTime; // 向前插入时间点的简易实现，未考虑分割线
+                        // 向前插入时可能算出负的开始时间，而 TimeLayoutItem 不校验时间范围，
+                        // 负值会让后续的 TimeOnly.FromTimeSpan 抛出异常
+                        baseSec = selected.StartTime - lastTime;
+                        if (baseSec < TimeSpan.Zero)
+                        {
+                            this.ShowWarningToast("没有合适的位置来插入新的时间点。");
+                            return;
+                        }
+
                         this.ShowToast("已向前插入了新的时间点。");
                     }
                     if (next.StartTime < baseSec + lastTime)
@@ -1358,7 +1366,12 @@ public partial class ProfileSettingsWindow : MyWindow
 
             ViewModel.ProfileService.Profile.EditingSubjects.Add(o);
         }
-        DataGridSubjects.SelectedItem = ViewModel.ProfileService.Profile.EditingSubjects.Last();
+        // 未选中任何科目时 EditingSubjects 可能为空，此时不能直接取 Last()
+        var lastSubject = ViewModel.ProfileService.Profile.EditingSubjects.LastOrDefault();
+        if (lastSubject != null)
+        {
+            DataGridSubjects.SelectedItem = lastSubject;
+        }
         DataGridSubjects.IsReadOnly = false;
         SentrySdk.Metrics.EmitCounter("views.ProfileSettingsWindow.subject.duplicate", 1);
     }
@@ -1460,6 +1473,7 @@ public partial class ProfileSettingsWindow : MyWindow
         var startOverlay = GetTargetClassPlan(ViewModel.ClassSwapStartPosition.Date, ViewModel.IsTempSwapMode, out _);
         var endOverlay = GetTargetClassPlan(ViewModel.ClassSwapEndPosition.Date, ViewModel.IsTempSwapMode, out _);
         if (startOverlay == null || endOverlay == null ||
+            ViewModel.ClassSwapStartPosition.Index < 0 || ViewModel.ClassSwapEndPosition.Index < 0 ||
             endOverlay.Classes.Count <= ViewModel.ClassSwapEndPosition.Index ||
             startOverlay.Classes.Count <= ViewModel.ClassSwapStartPosition.Index)
         {
@@ -1535,7 +1549,7 @@ public partial class ProfileSettingsWindow : MyWindow
         var index = ViewModel.SelectedClassIndex2;
 
         var targetClassPlan = GetTargetClassPlan(date, ViewModel.IsTempSwapMode, out var guid);
-        if (targetClassPlan == null || targetClassPlan.Classes.Count <= index)
+        if (targetClassPlan == null || index < 0 || targetClassPlan.Classes.Count <= index)
         {
             return;
         }

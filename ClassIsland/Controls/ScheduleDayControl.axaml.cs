@@ -101,7 +101,8 @@ public partial class ScheduleDayControl : UserControl
             FlyoutHelper.CloseAncestorFlyout(sender);
             return;
         }
-        ProfileService.Profile.OrderedSchedules[date] = new OrderedSchedule()
+        // 统一使用只含日期部分的键，与 UpdateData() 中的读取方式保持一致
+        ProfileService.Profile.OrderedSchedules[date.Date] = new OrderedSchedule()
         {
             ClassPlanId = SelectedClassPlanId
         };
@@ -113,7 +114,7 @@ public partial class ScheduleDayControl : UserControl
     private void ButtonClearTempClassPlan_OnClick(object sender, RoutedEventArgs e)
     {
         var date = Date;
-        ProfileService.Profile.OrderedSchedules.Remove(date);
+        ProfileService.Profile.OrderedSchedules.Remove(date.Date);
         SelectedClassPlanId = Guid.Empty;
         FlyoutHelper.CloseAncestorFlyout(sender);
         UpdateData();
