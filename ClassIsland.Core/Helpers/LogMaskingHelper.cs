@@ -22,9 +22,11 @@ public static class LogMaskingHelper
     {
         return Rules.Aggregate(log, (current, rule) => rule.Regex.Replace(current, match =>
         {
-            if (match.Groups.Count == 1)
+            // 规则没有捕获组、或指定的分组不存在时对整段匹配打码，
+            // 否则匹配到的敏感内容会原样保留在日志里，等于没有打码
+            if (match.Groups.Count <= 1 || rule.MatchIndex < 1 || rule.MatchIndex >= match.Groups.Count)
             {
-                return match.Groups[0].Value;
+                return replace;
             }
 
             List<string> parts = [];

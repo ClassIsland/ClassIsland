@@ -74,15 +74,22 @@ public class ManagementServerConnection : IManagementServerConnection
     
     private ManagementSettings ManagementSettings { get; }
     
-    private string GetNetworkInterfaceMac() => NetworkInterface 
-            .GetAllNetworkInterfaces() 
-            .First(n => n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&      // 非回环 
-                        n.OperationalStatus == OperationalStatus.Up &&                  // 活动中 
-                        n.GetIPProperties().UnicastAddresses.Any(ip => 
+    private string GetNetworkInterfaceMac()
+    {
+        // 容器、虚拟机等环境下可能没有符合条件的网卡，这里不能直接使用 First()，否则会抛出异常
+        var mac = NetworkInterface
+            .GetAllNetworkInterfaces()
+            .FirstOrDefault(n => n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&      // 非回环
+                        n.OperationalStatus == OperationalStatus.Up &&                  // 活动中
+                        n.GetIPProperties().UnicastAddresses.Any(ip =>
                             ip.Address.AddressFamily == AddressFamily.InterNetwork))
-            .GetPhysicalAddress()
+            ?.GetPhysicalAddress()
             .ToString()
             .ToUpper();
+
+        // 找不到可用网卡时退化为一个随机的稳定标识，避免注册流程直接失败
+        return string.IsNullOrEmpty(mac) ? Guid.NewGuid().ToString("N").ToUpper() : mac;
+    }
     
 
     private Grpc.Core.Metadata GetMetadata(bool outOfSession = false)

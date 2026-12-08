@@ -171,10 +171,11 @@ class Program
         PlatformServices.DesktopService = new DesktopService();
         var desktopToastService = new DesktopToastService();
         PlatformServices.DesktopToastService = desktopToastService;
-        postInitCallback = async void () =>
+        postInitCallback = () =>
         {
             windowPlatformService.PostInit();
-            await desktopToastService.InitializeAsync();
+            // 平台服务初始化失败不应让整个应用崩溃（例如没有 D-Bus 会话时会话无法连接）
+            _ = InitializeDesktopToastServiceAsync(desktopToastService);
         };
 #endif
 #if Platforms_MacOs
@@ -188,6 +189,23 @@ class Program
         };
 #endif
     }
+
+#if Platforms_Linux
+    /// <summary>
+    /// 初始化桌面通知服务。初始化失败（例如没有可用的 D-Bus 会话）时只记录日志，不应导致应用启动崩溃。
+    /// </summary>
+    private static async Task InitializeDesktopToastServiceAsync(DesktopToastService desktopToastService)
+    {
+        try
+        {
+            await desktopToastService.InitializeAsync();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"初始化桌面通知服务失败：{e}");
+        }
+    }
+#endif
 
     private static IReadOnlyList<Win32RenderingMode> BuildRenderingMode(int userValue)
     {

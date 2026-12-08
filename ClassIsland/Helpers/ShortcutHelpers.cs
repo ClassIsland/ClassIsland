@@ -64,15 +64,26 @@ public static class ShortcutHelpers
 
     public static async Task CreateFreedesktopShortcutAsync(string path = "", bool isAutostart = false)
     {
-        if (AppBase.Current.PackagingType == "deb")
-        {
-            File.Copy("/usr/share/applications/cn.classisland.app.desktop", path, true);
-            SetUnixExecutePermission(path);
-            return;
-        }
         var targetPath = string.IsNullOrEmpty(path)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 ".local/share/applications/cn.classisland.app.desktop") : path;
+
+        if (AppBase.Current.PackagingType == "deb")
+        {
+            // deb 安装版的桌面文件 Exec 行参数是 --uri %u，
+            // 自启动时必须改成 --autostartup，否则开机时会带着无效的 URI 参数启动
+            const string DebDesktopFilePath = "/usr/share/applications/cn.classisland.app.desktop";
+            if (!File.Exists(DebDesktopFilePath))
+            {
+                throw new FileNotFoundException("找不到 ClassIsland 的桌面文件。", DebDesktopFilePath);
+            }
+
+            var debRaw = await File.ReadAllTextAsync(DebDesktopFilePath);
+            var debArgs = isAutostart ? "--autostartup" : "--uri %u";
+            await File.WriteAllTextAsync(targetPath, debRaw.Replace("--uri %u", debArgs));
+            SetUnixExecutePermission(targetPath);
+            return;
+        }
 
         var raw = await new StreamReader(
                 AssetLoader.Open(new Uri("avares://ClassIsland/Assets/ShortcutTemplates/cn.classisland.app.desktop")))
@@ -80,7 +91,7 @@ public static class ShortcutHelpers
         var args = isAutostart ? "--autostartup" : "--uri %u";
         var final = string.Format(raw, AppBase.AppVersion, AppBase.ExecutingEntrance, args);
         await File.WriteAllTextAsync(targetPath, final);
-        SetUnixExecutePermission(path);
+        SetUnixExecutePermission(targetPath);
     }
 
     public static async Task CopyFreeDesktopIconAsync()

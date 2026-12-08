@@ -30,7 +30,6 @@ internal static class AccentColorHelper
         {
             uint* p = (uint*)bgra;
             long b = 0, g = 0, r = 0;
-            int[] hueCircle = new int[360];
             for (int y = 0; y < height; y += 2)
             {
                 for (int x = 0; x < width; x += 2)
@@ -44,7 +43,14 @@ internal static class AccentColorHelper
                 p += width - width % 2;
             }
 
-            int c = (width / 2) * (height / 2);
+            // 实际采样点数为 ceil(width / 2) * ceil(height / 2)，
+            // 分母必须与之保持一致，否则宽高为奇数时平均值会被放大
+            int c = ((width + 1) / 2) * ((height + 1) / 2);
+            if (c <= 0)
+            {
+                return null;
+            }
+
             Unsafe.SkipInit(out Color color);
             color = new Color(255, (byte)(b / c), (byte)(g / c), (byte)(r / c));
             HSV hsv = ColorConverter.RgbToHsv(new RGB(color.R, color.G, color.B));

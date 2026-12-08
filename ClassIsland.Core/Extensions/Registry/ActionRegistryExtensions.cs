@@ -157,7 +157,7 @@ public static class ActionRegistryExtensions
         {
             var (ty, _, ac) = IActionService.ObsoleteActionHandlers[ActionItem.Id];
             if (ac == null) return;
-            await base.OnInvoke();
+            await base.OnRevert();
 
             if (SettingsInternal is JsonElement json)
                 SettingsInternal = json.Deserialize(ty);

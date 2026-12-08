@@ -96,6 +96,7 @@ public class LessonControlAttachedSettings : ObservableRecipient, IAttachedSetti
         {
             if (value.Equals(_scheduleSpacing))
             {
+                return;
             }
             _scheduleSpacing = value;
             OnPropertyChanged();

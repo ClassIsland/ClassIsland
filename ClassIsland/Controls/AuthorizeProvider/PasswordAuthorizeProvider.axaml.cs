@@ -104,6 +104,13 @@ public partial class PasswordAuthorizeProvider : AuthorizeProviderControlBase<Pa
         AuthorizeFailed = false;
         var password = PasswordBox.Text ?? "";
         var saltBytes = Settings.PasswordSalt;
+        // 旧配置或由其它途径创建的凭据可能没有盐值，此时不能继续计算哈希
+        if (saltBytes == null || string.IsNullOrEmpty(Settings.PasswordHash))
+        {
+            AuthorizeFailed = true;
+            return;
+        }
+
         var passwordBytes = Encoding.UTF8.GetBytes(password).ToList();
         passwordBytes.AddRange(saltBytes);
         var hash = SHA256.HashData(passwordBytes.ToArray());

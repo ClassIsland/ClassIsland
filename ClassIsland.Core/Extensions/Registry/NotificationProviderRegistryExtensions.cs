@@ -57,9 +57,15 @@ public static class NotificationProviderRegistryExtensions
 
         
         info.ProviderType = notificationProvider;
-        if (notificationProvider.BaseType?.GenericTypeArguments.Length > 0)
+        // 不能只看直接基类：提供方可能继承了自定义的中间基类，
+        // 此时 HasSettings 会保持 false，随后 SetupSettingsControl 会把已保存的设置清空
+        for (var baseType = notificationProvider.BaseType; baseType != null; baseType = baseType.BaseType)
         {
-            info.HasSettings = true;
+            if (baseType.IsGenericType && baseType.GetGenericTypeDefinition() == typeof(NotificationProviderBase<>))
+            {
+                info.HasSettings = true;
+                break;
+            }
         }
 
         foreach (var i in notificationProvider.GetCustomAttributes(false).OfType<NotificationChannelInfo>().ToList())

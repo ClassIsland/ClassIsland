@@ -33,7 +33,9 @@ public class ComponentRegistryService
     /// </summary>
     public static IReadOnlyList<ComponentGroup> GetGroupedSortedComponents()
     {
+        // 先取快照，避免插件在枚举期间注册组件导致集合被修改
         var groups = Registered
+            .ToList()
             .GroupBy(c => c.SourcePlugin?.Manifest.Id ?? Guid.Empty.ToString())
             .Select(g =>
             {

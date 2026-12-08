@@ -21,6 +21,11 @@ public class ObservableDictionary<TKey, TValue> : IDictionary<TKey, TValue>,
     private Dictionary<TKey, TValue> _inner;
 
     /// <summary>
+    /// 构造时使用的键比较器，<see cref="Clear"/> 重建内部字典时需要复用，否则清空后键的相等语义会改变。
+    /// </summary>
+    private readonly IEqualityComparer<TKey>? _comparer;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="ObservableDictionary{TKey, TValue}"/> class.
     /// </summary>
     public ObservableDictionary()
@@ -43,6 +48,7 @@ public class ObservableDictionary<TKey, TValue> : IDictionary<TKey, TValue>,
     {
         if (dictionary != null)
         {
+            _comparer = comparer;
             _inner = new Dictionary<TKey, TValue>(dictionary, comparer ?? EqualityComparer<TKey>.Default);
         }
         else
@@ -140,7 +146,8 @@ public class ObservableDictionary<TKey, TValue> : IDictionary<TKey, TValue>,
     {
         var old = _inner;
 
-        _inner = new Dictionary<TKey, TValue>();
+        // 重建字典时必须复用原来的比较器，否则清空后键的相等语义会发生变化
+        _inner = _comparer == null ? new Dictionary<TKey, TValue>() : new Dictionary<TKey, TValue>(_comparer);
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(IndexerName));

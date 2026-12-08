@@ -50,10 +50,10 @@ public static class ChecksumHelper
     /// <returns>校验结果</returns>
     public static bool CheckChecksum(string filePath, string checksum)
     {
-        var stream = File.OpenRead(filePath);
+        // 必须使用 using 释放文件句柄，否则 MD5.HashData 抛出异常时句柄会泄漏
+        using var stream = File.OpenRead(filePath);
         var md5 = MD5.HashData(stream);
         var md5Hex = Convert.ToHexString(md5);
-        stream.Close();
         return string.Compare(checksum, md5Hex, StringComparison.CurrentCultureIgnoreCase) == 0;
     }
 

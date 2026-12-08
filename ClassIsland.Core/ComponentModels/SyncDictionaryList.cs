@@ -122,7 +122,13 @@ public class SyncDictionaryList<TKey, TValue> : INotifyPropertyChanged where TKe
                         {
                             continue;
                         }
-                        _dictionary[_newKey()] = (TValue)i;
+                        // e.NewItems 是非泛型 IList，元素是装箱的 KeyValuePair，
+                        // 不能直接强转为 TValue，否则在 TValue 为类类型时会抛出 InvalidCastException
+                        if (i is not KeyValuePair<TKey, TValue> kvp)
+                        {
+                            continue;
+                        }
+                        _dictionary[_newKey()] = kvp.Value;
                     }
                     break;
                 case NotifyCollectionChangedAction.Remove:
@@ -136,14 +142,25 @@ public class SyncDictionaryList<TKey, TValue> : INotifyPropertyChanged where TKe
                         {
                             continue;
                         }
-                        foreach (var k in _dictionary.Where(k => k.Value?.Equals(i) ?? false))
+                        // 按键匹配删除：拿值去和装箱的 KeyValuePair 比较几乎恒为 false，
+                        // 会导致从列表中删除的项无法同步到字典
+                        if (i is not KeyValuePair<TKey, TValue> kvp)
+                        {
+                            continue;
+                        }
+                        if (_dictionary.Remove(kvp.Key))
+                        {
+                            continue;
+                        }
+
+                        // 通过列表新增的项在字典中使用的是生成的键，这里按值回退匹配
+                        foreach (var k in _dictionary.Where(k => k.Value?.Equals(kvp.Value) ?? false))
                         {
                             _dictionary.Remove(k.Key);
                             break;
                         }
                     }
 
-                    //Subjects = ConfigureFileHelper.CopyObject(Subjects);
                     break;
                 case NotifyCollectionChangedAction.Replace:
                 case NotifyCollectionChangedAction.Move:

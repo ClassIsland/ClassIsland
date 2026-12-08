@@ -166,7 +166,8 @@ public class ConfigureFileHelper
     public static IDictionary<TKey, TValue> MergeDictionary<TKey, TValue>(IDictionary<TKey, TValue> raw,
         IDictionary<TKey, TValue> diffBase, IDictionary<TKey, TValue> diffNew)
     {
-        var rm = (from i in diffNew.Keys where !diffBase.Keys.Contains(i) select i).ToList();
+        // 需要从 raw 中移除的是「基准字典里有、而新字典里已经没有」的键
+        var rm = (from i in diffBase.Keys where !diffNew.Keys.Contains(i) select i).ToList();
         rm.ForEach(i => raw.Remove(i));
         foreach (var i in diffNew)
         {
@@ -184,6 +185,8 @@ public class ConfigureFileHelper
         using var stream = new FileStream(path, FileMode.Create);
         using var writer = new StreamWriter(stream);
         writer.Write(content);
+        // 先把 StreamWriter 的字符缓冲写入底层流，再 fsync，确保落盘内容完整
+        writer.Flush();
         stream.Flush(true);
     }
 }

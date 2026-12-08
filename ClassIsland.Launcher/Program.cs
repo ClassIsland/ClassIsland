@@ -31,7 +31,7 @@ var installation = Directory.GetDirectories(root)
     .Where(x => Path.GetFileName(x).StartsWith("app") &&
                 !(File.Exists(Path.Combine(x, ".destroy")) || File.Exists(Path.Combine(x, ".partial"))) &&
                 File.Exists(Path.Combine(x, executableName)))
-    .OrderBy(x => File.Exists(Path.Combine(x, ".current")) ? 1 : 0)
+    .OrderByDescending(x => File.Exists(Path.Combine(x, ".current")) ? 1 : 0)
     .ThenByDescending(x =>
     {
         var filename = Path.GetFileName(x);

@@ -30,6 +30,12 @@ public static class NativeWindowHelper
     
     public static bool IsOccupied(string filePath)
     {
+        // 文件不存在时不算被占用，否则 WaitForFile 会永远等下去
+        if (!File.Exists(filePath))
+        {
+            return false;
+        }
+
         try
         {
             using var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
@@ -43,8 +49,15 @@ public static class NativeWindowHelper
 
     public static void WaitForFile(string path)
     {
+        // 设置超时上限，避免文件被其它进程长期占用时无限阻塞调用方
+        var deadline = DateTime.UtcNow.AddSeconds(30);
         while (IsOccupied(path))
         {
+            if (DateTime.UtcNow >= deadline)
+            {
+                throw new TimeoutException($"等待文件 {path} 释放超时");
+            }
+
             Thread.Sleep(TimeSpan.FromSeconds(0.1));
         }
     }
