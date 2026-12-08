@@ -75,9 +75,11 @@ public class WebRequestHelper(Uri? baseUri = null, bool phainon = false)
                 }
                 return r ?? throw new InvalidOperationException("Json.Deserialize returned null value.");
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.Value.IsCancellationRequested)
             {
-                // 取消请求时不要再继续重试
+                // 只有调用方主动取消时才中断重试；
+                // HttpClient 超时同样会抛出 TaskCanceledException，
+                // 那属于传输层失败，应该继续走下面的重试逻辑
                 throw;
             }
             catch (Exception ex)

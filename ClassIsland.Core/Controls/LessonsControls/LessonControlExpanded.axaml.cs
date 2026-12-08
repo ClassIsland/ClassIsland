@@ -42,6 +42,11 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
     private bool _extraInfo4ShowSeconds = false;
     private ILessonControlSettings? _settingsSource = new LessonControlAttachedSettings();
     private Subject _displayingSubject = Subject.Fallback;
+
+    /// <summary>
+    /// 当前课间对应的科目缓存。
+    /// </summary>
+    private Subject? _breakSubject;
     private bool _attachedToVisualTree = false;
     private string _detailedInfoText = "";
     private double _progressPercent = 0.0;
@@ -145,7 +150,28 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
             return;
         }
 
-        DisplayingSubject = CurrentTimeLayoutItem.TimeType == 1 ? Subject.Breaking : CurrentSubject;
+        // 课间没有对应的科目，显示名称来自当前时间点的自定义课间名称，
+        // 不能使用静态的 Subject.Breaking（它只有默认名称「课间休息」）
+        DisplayingSubject = CurrentTimeLayoutItem.TimeType == 1
+            ? GetBreakSubject(CurrentTimeLayoutItem.BreakNameText)
+            : CurrentSubject;
+    }
+
+    /// <summary>
+    /// 当前课间对应的科目缓存，避免每次刷新都新建实例。
+    /// </summary>
+    private Subject GetBreakSubject(string breakName)
+    {
+        if (_breakSubject == null || _breakSubject.Name != breakName)
+        {
+            _breakSubject = new Subject
+            {
+                Initial = Subject.Breaking.Initial,
+                Name = breakName
+            };
+        }
+
+        return _breakSubject;
     }
 
     private IExactTimeService? ExactTimeService { get; set; }

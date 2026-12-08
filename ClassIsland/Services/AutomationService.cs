@@ -91,17 +91,23 @@ public class AutomationService : ObservableRecipient, IAutomationService
         if (!ProfileService.IsCurrentProfileTrusted) return;
 
         var currentTime = ExactTimeService.GetCurrentLocalDateTime();
-        var lastTimeOfDay = LastActionRunTime.TimeOfDay;
+        var lastRunTime = LastActionRunTime;
+        var lastTimeOfDay = lastRunTime.TimeOfDay;
         var currentTimeOfDay = currentTime.TimeOfDay;
-        // 跨午夜后 TimeOfDay 会回退，此时「上一轮之后到午夜」和「午夜到当前时刻」的时间点都应触发；
-        // 只用 TimeOfDay 做区间比较的话，零点前后的时间点行动永远不会触发
-        var isCrossMidnight = currentTimeOfDay < lastTimeOfDay;
-        var triggerActions = LessonsService.CurrentClassPlan?.TimeLayout?.Layouts
-            .Where(x => x.TimeType == 3 &&
-                        (isCrossMidnight
-                            ? x.StartTime > lastTimeOfDay || x.StartTime <= currentTimeOfDay
-                            : x.StartTime > lastTimeOfDay && x.StartTime <= currentTimeOfDay))
-            .ToList();
+        // 只有日期真正前进时才算跨过午夜。
+        // 同一日期内时间回退通常是因为时钟或时区偏移被调整，
+        // 此时不能当作跨零点处理，否则会一次性触发当天全部的时间点行动。
+        var isNewDay = currentTime.Date > lastRunTime.Date;
+        var isClockRollback = currentTime.Date == lastRunTime.Date && currentTimeOfDay < lastTimeOfDay;
+
+        var triggerActions = isClockRollback
+            ? null
+            : LessonsService.CurrentClassPlan?.TimeLayout?.Layouts
+                .Where(x => x.TimeType == 3 &&
+                            (isNewDay
+                                ? x.StartTime > lastTimeOfDay || x.StartTime <= currentTimeOfDay
+                                : x.StartTime > lastTimeOfDay && x.StartTime <= currentTimeOfDay))
+                .ToList();
         LastActionRunTime = currentTime;
         if (triggerActions == null) return;
 

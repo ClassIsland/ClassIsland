@@ -147,25 +147,39 @@ public class PluginMarketService : ObservableRecipient, IPluginMarketService
                 download.DownloadProgressChanged +=
                     (sender, args) =>
                         PluginSourceDownloadProgress = (args.ProgressPercentage / total) + (i1 / total * 100.0);
+                // 完成回调由下载库在自己的线程上触发，不能在那里直接抛异常（会变成未处理异常），
+                // 这里用 TaskCompletionSource 把结果传回等待方
+                var downloadCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 download.DownloadFileCompleted += (sender, args) =>
                 {
-                    if (args.Error != null)
+                    try
                     {
-                        // 该回调由下载库在自己的线程上触发，不能在这里抛出异常，
-                        // 否则异常会变成未处理异常（外层的 try/catch 捕获不到）
-                        Logger.LogError(args.Error, "无法加载插件源：{}", indexInfo.Id);
-                        return;
-                    }
-                    var indexFolderPath = Path.Combine(Services.PluginService.PluginsIndexPath, indexInfo.Id);
-                    if (Directory.Exists(indexFolderPath))
-                    {
-                        Directory.Delete(indexFolderPath, true);
-                    }
+                        if (args.Error != null)
+                        {
+                            Logger.LogError(args.Error, "无法加载插件源：{}", indexInfo.Id);
+                            downloadCompletion.TrySetException(
+                                new InvalidOperationException($"无法加载插件源 {indexInfo.Id}：{args.Error.Message}", args.Error));
+                            return;
+                        }
 
-                    Directory.CreateDirectory(indexFolderPath);
-                    ZipFile.ExtractToDirectory(archive, indexFolderPath);
+                        var indexFolderPath = Path.Combine(Services.PluginService.PluginsIndexPath, indexInfo.Id);
+                        if (Directory.Exists(indexFolderPath))
+                        {
+                            Directory.Delete(indexFolderPath, true);
+                        }
+
+                        Directory.CreateDirectory(indexFolderPath);
+                        ZipFile.ExtractToDirectory(archive, indexFolderPath);
+                        downloadCompletion.TrySetResult(true);
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.LogError(e, "无法加载插件源：{}", indexInfo.Id);
+                        downloadCompletion.TrySetException(e);
+                    }
                 };
                 await download.StartAsync();
+                await downloadCompletion.Task;
 
                 i++;
             }
@@ -336,30 +350,43 @@ public class PluginMarketService : ObservableRecipient, IPluginMarketService
         }
 
         var stopwatch = new Stopwatch();
+        // 完成回调由下载库在自己的线程上触发，不能在那里直接抛异常（会变成未处理异常），
+        // 这里用 TaskCompletionSource 把校验与落盘的结果传回等待方
+        var downloadCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         download.DownloadFileCompleted += (sender, args) =>
         {
-            stopwatch.Stop();
-            transaction.SetExtra("download.size", download.TotalFileSize);
-            var speed = stopwatch.Elapsed.TotalSeconds == 0
-                ? 0.0
-                : download.TotalFileSize / stopwatch.Elapsed.TotalSeconds;
-            transaction.SetExtra("download.bytesPerSecond", speed);
-            if (args.Error != null)
+            try
             {
-                spanDownload.Finish(args.Error, SpanStatus.InternalError);
-                // 该回调由下载库在自己的线程上触发，不能在这里抛出异常，否则会变成未处理异常
-                Logger.LogError(args.Error, "无法下载插件 {}。", id);
-                return;
+                stopwatch.Stop();
+                transaction.SetExtra("download.size", download.TotalFileSize);
+                var speed = stopwatch.Elapsed.TotalSeconds == 0
+                    ? 0.0
+                    : download.TotalFileSize / stopwatch.Elapsed.TotalSeconds;
+                transaction.SetExtra("download.bytesPerSecond", speed);
+                if (args.Error != null)
+                {
+                    spanDownload.Finish(args.Error, SpanStatus.InternalError);
+                    Logger.LogError(args.Error, "无法下载插件 {}。", id);
+                    downloadCompletion.TrySetException(
+                        new InvalidOperationException($"无法下载插件 {id}：{args.Error.Message}", args.Error));
+                    return;
+                }
+                spanDownload.Finish(SpanStatus.Ok);
+
+                var spanValidateChecksum = transaction.StartChild("validate");
+                ChecksumHelper.VerifyChecksum(archive, md5);
+                spanValidateChecksum.Finish(SpanStatus.Ok);
+
+                var spanMoveToCache = transaction.StartChild("moveToCache");
+                File.Move(archive, Path.Combine(Services.PluginService.PluginsPkgRootPath, id + ".cipx"), true);
+                spanMoveToCache.Finish(SpanStatus.Ok);
+                downloadCompletion.TrySetResult(true);
             }
-            spanDownload.Finish(SpanStatus.Ok);
-
-            var spanValidateChecksum = transaction.StartChild("validate");
-            ChecksumHelper.VerifyChecksum(archive, md5);
-            spanValidateChecksum.Finish(SpanStatus.Ok);
-
-            var spanMoveToCache = transaction.StartChild("moveToCache");
-            File.Move(archive, Path.Combine(Services.PluginService.PluginsPkgRootPath, id + ".cipx"), true);
-            spanMoveToCache.Finish(SpanStatus.Ok);
+            catch (Exception e)
+            {
+                Logger.LogError(e, "无法下载插件 {}。", id);
+                downloadCompletion.TrySetException(e);
+            }
         };
         download.DownloadProgressChanged += (sender, args) =>
         {
@@ -376,6 +403,9 @@ public class PluginMarketService : ObservableRecipient, IPluginMarketService
             BindDownloadTasks();
             stopwatch.Start();
             await download.StartAsync(task.CancellationToken);
+            // 等待完成回调里的校验与落盘结束，
+            // 否则下载失败时下面的成功分支仍会执行，把失败当成成功处理
+            await downloadCompletion.Task;
             item.RestartRequired = true;
             if (MergedPlugins.TryGetValue(id, out var plugin))
             {

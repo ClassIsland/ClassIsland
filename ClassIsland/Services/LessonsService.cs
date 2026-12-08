@@ -36,6 +36,11 @@ public class LessonsService : ObservableRecipient, ILessonsService
     private TimeSpan _onBreakingTimeLeftTime = TimeSpan.Zero;
     private TimeLayoutItem _nextClassTimeLayoutItem = TimeLayoutItem.Empty;
 
+    /// <summary>
+    /// 当前课间对应的科目缓存，用于避免每 50ms 重建实例。
+    /// </summary>
+    private Subject? _currentBreakSubject;
+
     private DispatcherTimer MainTimer
     {
         get;
@@ -488,13 +493,7 @@ public class LessonsService : ObservableRecipient, ILessonsService
             }
             else if (currentTimeLayoutItem.TimeType == 1)
             {
-                // 不能直接改写 Subject.Breaking：它是全局共享的静态实例，
-                // 就地修改会让所有引用它的地方看到最后一次的课间名
-                currentSubject = new Subject
-                {
-                    Initial = Subject.Breaking.Initial,
-                    Name = currentTimeLayoutItem.BreakNameText
-                };
+                currentSubject = GetBreakSubject(currentTimeLayoutItem.BreakNameText);
                 currentState = TimeState.Breaking;
             }
             isLessonConfirmed = true;
@@ -568,6 +567,31 @@ public class LessonsService : ObservableRecipient, ILessonsService
     }
 
     static TimeSpan? AtLeastZero(TimeSpan? a) => a < TimeSpan.Zero ? TimeSpan.Zero : a;
+
+    /// <summary>
+    /// 获取当前课间对应的科目。
+    /// </summary>
+    /// <remarks>
+    /// 不能直接改写 <see cref="Subject.Breaking"/>：它是全局共享的静态实例，
+    /// 就地修改会让所有引用它的地方看到最后一次的课间名。
+    /// 但也不能每次都新建实例——ProcessLessons 每 50ms 调用一次，
+    /// 而 Subject 使用引用相等性比较，反复更换实例会让 CurrentSubject
+    /// 不断触发 PropertyChanged，进而反复通知规则集与自动化触发器。
+    /// 因此这里缓存实例，只在课间名称变化时替换。
+    /// </remarks>
+    private Subject GetBreakSubject(string breakName)
+    {
+        if (_currentBreakSubject == null || _currentBreakSubject.Name != breakName)
+        {
+            _currentBreakSubject = new Subject
+            {
+                Initial = Subject.Breaking.Initial,
+                Name = breakName
+            };
+        }
+
+        return _currentBreakSubject;
+    }
 
     private int GetClassIndex(int index)
     {

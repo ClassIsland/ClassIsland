@@ -399,15 +399,22 @@ public partial class EditModeView : UserControl
     private void DuplicateComponentLayout(string name)
     {
         var raw = Path.Combine(Services.ComponentsService.ComponentSettingsPath, $"{name}.json");
-        var d = name + " - 副本.json";
-        var d1 = Path.Combine(Services.ComponentsService.ComponentSettingsPath, $"{d}");
         if (!File.Exists(raw))
         {
             return;
         }
 
-        // 目标文件可能已经存在（例如连续复制两次），File.Copy 会直接抛出 IOException
-        File.Copy(raw, d1, true);
+        // 副本名称是固定的「xxx - 副本.json」，重复复制时目标可能已经存在并被用户修改过，
+        // 直接覆盖会丢失那份配置，因此这里生成一个不冲突的文件名
+        var d1 = Path.Combine(Services.ComponentsService.ComponentSettingsPath, $"{name} - 副本.json");
+        var index = 1;
+        while (File.Exists(d1))
+        {
+            d1 = Path.Combine(Services.ComponentsService.ComponentSettingsPath, $"{name} - 副本{index}.json");
+            index++;
+        }
+
+        File.Copy(raw, d1);
         ViewModel.ComponentsService.RefreshConfigs();
     }
 
