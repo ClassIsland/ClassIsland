@@ -114,8 +114,6 @@ public class FileBrowserButton : Button
         FileSelected?.Invoke(this, EventArgs.Empty);
     }
 
-
-
     public static readonly FilePickerFileType TypeApplication = new("应用程序")
     {
         Patterns =

@@ -71,7 +71,6 @@ internal static class AccentColorHelper
         [FieldOffset(3)] public readonly byte A;
     }
 
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int Bgra32ToHue(in Bgra32 bgra)
     {
