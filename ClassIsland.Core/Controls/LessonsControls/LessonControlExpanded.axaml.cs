@@ -174,6 +174,14 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
         return _breakSubject;
     }
 
+    private void OnTimeLayoutItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(TimeLayoutItem.BreakNameText) or nameof(TimeLayoutItem.TimeType))
+        {
+            UpdateSubject();
+        }
+    }
+
     private IExactTimeService? ExactTimeService { get; set; }
 
     /// <inheritdoc />
@@ -183,7 +191,18 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
 
         this.GetObservable(IsLiveUpdatingEnabledProperty)
             .Subscribe(new AnonymousObserver<bool>(_ => OnIsLiveUpdatePropertyChanged()));
-        this.GetObservable(CurrentTimeLayoutItemProperty).Subscribe(_ => UpdateSubject());
+        this.GetObservable(CurrentTimeLayoutItemProperty).Subscribe(item =>
+        {
+            // 时间点的课间名称可能在档案设置里被修改，
+            // 这里订阅其属性变化，名称变了就刷新缓存的科目
+            if (item != null)
+            {
+                item.PropertyChanged -= OnTimeLayoutItemPropertyChanged;
+                item.PropertyChanged += OnTimeLayoutItemPropertyChanged;
+            }
+
+            UpdateSubject();
+        });
         this.GetObservable(ClassPlanProperty).Subscribe(_ => UpdateSubject());
         this.GetObservable(ClassInfoProperty).Subscribe(_ =>
         {

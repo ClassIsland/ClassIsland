@@ -19,6 +19,7 @@ using ClassIsland.Models;
 using Microsoft.Extensions.DependencyInjection;
 using ClassIsland.Shared.Enums;
 using ClassIsland.Shared.Models.Automation;
+using ClassIsland.Shared.Models.Profile;
 namespace ClassIsland.Services;
 
 /// <inheritdoc cref="IAutomationService"/>
@@ -100,14 +101,36 @@ public class AutomationService : ObservableRecipient, IAutomationService
         var isNewDay = currentTime.Date > lastRunTime.Date;
         var isClockRollback = currentTime.Date == lastRunTime.Date && currentTimeOfDay < lastTimeOfDay;
 
-        var triggerActions = isClockRollback
-            ? null
-            : LessonsService.CurrentClassPlan?.TimeLayout?.Layouts
-                .Where(x => x.TimeType == 3 &&
-                            (isNewDay
-                                ? x.StartTime > lastTimeOfDay || x.StartTime <= currentTimeOfDay
-                                : x.StartTime > lastTimeOfDay && x.StartTime <= currentTimeOfDay))
-                .ToList();
+        List<TimeLayoutItem>? triggerActions = null;
+        if (!isClockRollback)
+        {
+            if (isNewDay)
+            {
+                // 跨零点时区间被分成两段：
+                // 上一轮到午夜之间的时间点属于前一天，要用前一天的课表判断；
+                // 午夜之后的时间点属于当天，用当前课表判断。
+                // 否则新课表里的晚间行动会被当成昨天遗漏的行动，提前近一天触发。
+                triggerActions = [];
+                var previousLayouts = LessonsService.GetClassPlanByDate(lastRunTime)?.TimeLayout?.Layouts;
+                if (previousLayouts != null)
+                {
+                    triggerActions.AddRange(previousLayouts.Where(x => x.TimeType == 3 && x.StartTime > lastTimeOfDay));
+                }
+
+                var currentLayouts = LessonsService.CurrentClassPlan?.TimeLayout?.Layouts;
+                if (currentLayouts != null)
+                {
+                    triggerActions.AddRange(currentLayouts.Where(x => x.TimeType == 3 && x.StartTime <= currentTimeOfDay));
+                }
+            }
+            else
+            {
+                triggerActions = LessonsService.CurrentClassPlan?.TimeLayout?.Layouts
+                    .Where(x => x.TimeType == 3 && x.StartTime > lastTimeOfDay && x.StartTime <= currentTimeOfDay)
+                    .ToList();
+            }
+        }
+
         LastActionRunTime = currentTime;
         if (triggerActions == null) return;
 
