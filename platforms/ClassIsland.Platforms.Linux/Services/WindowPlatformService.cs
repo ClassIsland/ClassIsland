@@ -33,7 +33,7 @@ public class WindowPlatformService : IWindowPlatformService
             return 0;
         }
         Console.WriteLine("X Error occurred");
-        display = XOpenDisplay(null);
+        // 不要在这里重新打开 X 连接：赋给形参不会生效，且泄漏一个 Display 连接
         return 0;
     }
 
@@ -86,6 +86,9 @@ public class WindowPlatformService : IWindowPlatformService
 
                 if (ev.type != XEventName.PropertyNotify /* PropertyNotify */)
                     continue;
+                // 只关心根窗口上的 _NET_ACTIVE_WINDOW 变化，其它属性的通知与前台窗口无关
+                if (ev.PropertyEvent.atom != atomActiveWindow)
+                    continue;
                 var atom = atomActiveWindow;
                 IntPtr actualType;
                 int actualFormat;
@@ -105,7 +108,18 @@ public class WindowPlatformService : IWindowPlatformService
                     out bytesAfter,
                     out propPtr
                 );
-                
+
+                // 属性不存在时 XGetWindowProperty 会返回空的 prop，此时不能解引用
+                if (result != 0 || propPtr == IntPtr.Zero || nitems == 0)
+                {
+                    if (propPtr != IntPtr.Zero)
+                    {
+                        XFree(propPtr);
+                    }
+
+                    continue;
+                }
+
                 var winId = Marshal.ReadIntPtr(propPtr);
                 XFree(propPtr);
                 

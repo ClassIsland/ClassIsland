@@ -108,12 +108,13 @@ public class DesktopToastService : IDesktopToastService
         }
         
 
-        CleanupNotification(notification);CleanupNotification(notification);
+        CleanupNotification(notification);
     }
 
     private static void OnNotificationActionInvokedError(Exception obj)
     {
-        throw obj;
+        // 该回调由 D-Bus 库在后台线程上调用，不能抛出异常，否则会变成进程级未处理异常
+        Console.WriteLine($"监听通知动作时出错：{obj}");
     }
 
     private void OnNotificationActionInvoked((uint id, string actionKey) @event) =>
@@ -136,7 +137,8 @@ public class DesktopToastService : IDesktopToastService
     
     private static void OnNotificationClosedError(Exception obj)
     {
-        throw obj;
+        // 该回调由 D-Bus 库在后台线程上调用，不能抛出异常，否则会变成进程级未处理异常
+        Console.WriteLine($"监听通知关闭时出错：{obj}");
     }
 
     public async Task InitializeAsync()
@@ -160,7 +162,13 @@ public class DesktopToastService : IDesktopToastService
             actionsDbus.Add(text);
         }
 
-        var id = await _proxy!.NotifyAsync(
+        // 没有可用的 D-Bus 代理时给出明确错误，而不是抛出空引用异常
+        if (_proxy == null)
+        {
+            throw new InvalidOperationException("桌面通知服务不可用（D-Bus 会话未初始化）。");
+        }
+
+        var id = await _proxy.NotifyAsync(
             "ClassIsland",
             0,
             (await PrepareToastImageResourceAsync(content.LogoImageUri))?.AbsolutePath ?? string.Empty,
@@ -215,19 +223,25 @@ public class DesktopToastService : IDesktopToastService
                     return new Uri(sourceUri.AbsolutePath);
                 case "avares":
                 {
-                    var stream = AssetLoader.Open(sourceUri);
+                    using var stream = AssetLoader.Open(sourceUri);
                     var imagePath = Path.GetTempFileName();
-                    await using var fileStream = File.Create(imagePath);
-                    await stream.CopyToAsync(fileStream);
+                    await using (var fileStream = File.Create(imagePath))
+                    {
+                        await stream.CopyToAsync(fileStream);
+                    }
+
                     return new Uri(imagePath);
                 }
                 case "http" or "https":
                 {
                     var imagePath = Path.GetTempFileName();
-                    var client = new HttpClient();
-                    var stream = await client.GetStreamAsync(sourceUri);
-                    await using var fileStream = File.Create(imagePath);
-                    await stream.CopyToAsync(fileStream);
+                    using var client = new HttpClient();
+                    using var stream = await client.GetStreamAsync(sourceUri);
+                    await using (var fileStream = File.Create(imagePath))
+                    {
+                        await stream.CopyToAsync(fileStream);
+                    }
+
                     return new Uri(imagePath);
                 }
             }
