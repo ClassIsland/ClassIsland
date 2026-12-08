@@ -22,6 +22,7 @@ using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Helpers.UI;
 using ClassIsland.Core.Models.Components;
 using ClassIsland.Enums;
+using ClassIsland.Helpers;
 using ClassIsland.Helpers.ProfileTransferHelpers;
 using ClassIsland.Models;
 using ClassIsland.Models.External.ClassWidgets;
@@ -350,14 +351,14 @@ public partial class DataTransferPage : UserControl
                         continue;
                     }
 
-                    ExtractEntry(entry, appRoot);
+                    ZipHelper.ExtractEntry(entry, appRoot);
                 }
 
                 return;
 
                 bool ShouldImportEntry(string entryName)
                 {
-                    var normalizedName = entryName.Replace('\\', '/');
+                    var normalizedName = ZipHelper.NormalizeEntryName(entryName);
                     if ((importEntries & ImportEntries.Settings) == ImportEntries.Settings &&
                         normalizedName == "Settings.json")
                     {
@@ -377,28 +378,6 @@ public partial class DataTransferPage : UserControl
 
                     return normalizedName.StartsWith("Config/", StringComparison.Ordinal) ||
                            normalizedName.StartsWith("Plugins/", StringComparison.Ordinal);
-                }
-
-                static void ExtractEntry(ZipArchiveEntry entry, string appDataRoot)
-                {
-                    var targetPath = Path.GetFullPath(Path.Combine(appDataRoot,
-                        entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
-                    var rootWithSeparator = appDataRoot.EndsWith(Path.DirectorySeparatorChar)
-                        ? appDataRoot
-                        : appDataRoot + Path.DirectorySeparatorChar;
-                    if (!targetPath.StartsWith(rootWithSeparator, StringComparison.Ordinal) && targetPath != appDataRoot)
-                    {
-                        throw new InvalidDataException($"压缩包包含无效路径：{entry.FullName}");
-                    }
-
-                    if (string.IsNullOrEmpty(entry.Name))
-                    {
-                        Directory.CreateDirectory(targetPath);
-                        return;
-                    }
-
-                    Directory.CreateDirectory(Path.GetDirectoryName(targetPath) ?? appDataRoot);
-                    entry.ExtractToFile(targetPath, true);
                 }
             });
             
