@@ -62,7 +62,6 @@ internal static class AccentColorHelper
         return null;
     }
 
-
     [StructLayout(LayoutKind.Explicit, Size = 4)]
     private readonly struct Bgra32
     {
@@ -71,7 +70,6 @@ internal static class AccentColorHelper
         [FieldOffset(2)] public readonly byte R;
         [FieldOffset(3)] public readonly byte A;
     }
-
 
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -101,6 +99,5 @@ internal static class AccentColorHelper
         }
         return (int)(h * 60);
     }
-
 
 }

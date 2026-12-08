@@ -92,7 +92,6 @@ public static class ActionRegistryExtensions
 
 
 
-
     [Obsolete("注意！行动 v2 注册方法已过时，请参阅 ClassIsland 开发文档进行迁移。")]
     public static IServiceCollection AddAction
         (this IServiceCollection services,

@@ -91,7 +91,6 @@ public class ManagementServerConnection : IManagementServerConnection
         return string.IsNullOrEmpty(mac) ? Guid.NewGuid().ToString("N").ToUpper() : mac;
     }
     
-
     private Grpc.Core.Metadata GetMetadata(bool outOfSession = false)
     {
         if (!outOfSession && CurrentSessionId == null)
@@ -108,7 +107,6 @@ public class ManagementServerConnection : IManagementServerConnection
         };
     }
 
-    
     public ManagementServerConnection(ManagementSettings settings, Guid clientUid, bool lightConnect)
     {
         ClientGuid = clientUid;
@@ -165,7 +163,6 @@ public class ManagementServerConnection : IManagementServerConnection
             Payload = uploadPayload
         });
     }
-
 
     public async Task<ManagementManifest> RegisterAsync()
     {

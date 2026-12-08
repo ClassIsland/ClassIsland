@@ -55,7 +55,6 @@ public class FileBrowserButton : Button
 
     protected override Type StyleKeyOverride => typeof(Button);
 
-
     static FileBrowserButton() { }
 
     protected async override void OnClick()
@@ -114,7 +113,6 @@ public class FileBrowserButton : Button
         }
         FileSelected?.Invoke(this, EventArgs.Empty);
     }
-
 
 
 

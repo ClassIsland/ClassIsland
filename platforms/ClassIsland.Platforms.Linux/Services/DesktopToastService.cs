@@ -19,7 +19,6 @@ public class DesktopToastService : IDesktopToastService
 
     private static readonly ObjectPath NotificationsPath = new ObjectPath("/org/freedesktop/Notifications");
     
-
     private readonly Dictionary<uint, DesktopToastContent> _activeNotifications = new();
     private IDisposable? _notificationActionSubscription;
     private IDisposable? _notificationCloseSubscription;
@@ -84,7 +83,6 @@ public class DesktopToastService : IDesktopToastService
                 """;
     }
     
-
     private async Task<string> GenerateNotificationBody(DesktopToastContent notification)
     {
         var sb = new StringBuilder();
@@ -107,7 +105,6 @@ public class DesktopToastService : IDesktopToastService
             return;
         }
         
-
         CleanupNotification(notification);
     }
 
@@ -121,7 +118,6 @@ public class DesktopToastService : IDesktopToastService
         Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (!_activeNotifications.TryGetValue(@event.id, out var notification)) return;
-
 
             if (@event.actionKey == "default")
             {

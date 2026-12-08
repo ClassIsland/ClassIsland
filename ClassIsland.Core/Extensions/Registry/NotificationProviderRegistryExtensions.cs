@@ -55,7 +55,6 @@ public static class NotificationProviderRegistryExtensions
             throw new ArgumentException($"此提醒提供方id {info.Guid} 已经被占用。");
         }
 
-        
         info.ProviderType = notificationProvider;
         // 不能只看直接基类：提供方可能继承了自定义的中间基类，
         // 此时 HasSettings 会保持 false，随后 SetupSettingsControl 会把已保存的设置清空

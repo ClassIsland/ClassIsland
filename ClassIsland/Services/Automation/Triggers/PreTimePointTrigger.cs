@@ -18,13 +18,11 @@ public class PreTimePointTrigger(ILessonsService lessonsService, IExactTimeServi
 
     private DateTime LastCheckTime { get; set; }
 
-
     public override void Loaded()
     {
         LastCheckTime = ExactTimeService.GetCurrentLocalDateTime();
         LessonsService.PostMainTimerTicked += LessonsServiceOnPostMainTimerTicked;
     }
-
 
     public override void UnLoaded()
     {

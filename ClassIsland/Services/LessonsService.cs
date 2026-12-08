@@ -239,7 +239,6 @@ public class LessonsService : ObservableRecipient, ILessonsService
         PropertyChanged += OnPropertyChanged;
         PropertyChanging += OnPropertyChanging;
 
-
         // 事件处理器是 async void，广播失败时必须自行捕获异常，否则会变成未处理异常导致进程崩溃
         CurrentTimeStateChanged += (_, _) => BroadcastCurrentTimeStateChanged();
         OnClass += (_, _) => BroadcastOnClass();

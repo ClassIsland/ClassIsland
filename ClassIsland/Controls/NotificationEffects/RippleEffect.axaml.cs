@@ -63,7 +63,6 @@ public partial class RippleEffect : UserControl, INotificationEffectControl
         EllipseMain.IsVisible = true;
     }
 
-
     public async void Play()
     { 
         // 计算到达四个顶点的距离，取其最大值作为圆的最大半径。

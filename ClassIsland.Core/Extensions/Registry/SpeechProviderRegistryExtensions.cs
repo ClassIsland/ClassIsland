@@ -55,7 +55,6 @@ public static class SpeechProviderRegistryExtensions
             throw new ArgumentException($"此语音提供方id {info.Id} 已经被占用。");
         }
 
-
         // SettingsControlType 表示的是「设置控件」类型，不能把语音提供方实现类填进去，
         // 否则调用方会尝试把提供方实例化成设置控件
         if (settings != null)
