@@ -111,9 +111,20 @@ public class AudioService(ILogger<AudioService> logger) : IAudioService
         var tcs = new TaskCompletionSource<bool>();
 
         player.PlaybackEnded += OnPlayerOnPlaybackEnded;
-        cancellationToken.Value.Register(() =>
+        // 使用 using 注册取消回调，保证注册对象被释放，否则长期存活的 token 会不断累积注册
+        using var cancellationRegistration = cancellationToken.Value.Register(() =>
         {
             Logger.LogDebug("取消播放音频 {}", audio.GetHashCode());
+            try
+            {
+                // 仅结束等待任务并不会停止播放，这里需要显式停止
+                player.Stop();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "停止音频播放失败");
+            }
+
             tcs.TrySetResult(false);
         });
         player.Play();

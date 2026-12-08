@@ -73,6 +73,13 @@ public class NotificationWorkerService : INotificationWorkerService
             }
 
             var session = request.OverlaySession;
+            // 内容持续时间为 0 时（例如指定的结束时间已经过去）不能做除法，否则会抛出除零异常
+            if (content.Duration <= TimeSpan.Zero)
+            {
+                request.LeftProgress = 0;
+                continue;
+            }
+
             request.LeftProgress = session.IsExplicitEndTime
                 ? 1 - (now - session.SessionStartTime) / content.Duration
                 : 1 - (session.SessionPlayedTime + session.TimingStopwatch.Elapsed) / content.Duration;

@@ -151,8 +151,11 @@ public class PluginMarketService : ObservableRecipient, IPluginMarketService
                 {
                     if (args.Error != null)
                     {
-                        throw new Exception($"无法加载插件源：{args.Error.Message}", args.Error);
-                    } 
+                        // 该回调由下载库在自己的线程上触发，不能在这里抛出异常，
+                        // 否则异常会变成未处理异常（外层的 try/catch 捕获不到）
+                        Logger.LogError(args.Error, "无法加载插件源：{}", indexInfo.Id);
+                        return;
+                    }
                     var indexFolderPath = Path.Combine(Services.PluginService.PluginsIndexPath, indexInfo.Id);
                     if (Directory.Exists(indexFolderPath))
                     {
@@ -344,7 +347,9 @@ public class PluginMarketService : ObservableRecipient, IPluginMarketService
             if (args.Error != null)
             {
                 spanDownload.Finish(args.Error, SpanStatus.InternalError);
-                throw new Exception($"无法下载插件 {id}：{args.Error.Message}", args.Error);
+                // 该回调由下载库在自己的线程上触发，不能在这里抛出异常，否则会变成未处理异常
+                Logger.LogError(args.Error, "无法下载插件 {}。", id);
+                return;
             }
             spanDownload.Finish(SpanStatus.Ok);
 

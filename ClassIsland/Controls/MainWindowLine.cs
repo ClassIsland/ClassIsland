@@ -346,6 +346,8 @@ public class MainWindowLine : ContentControl, INotificationConsumer
     }
     private void UpdateRuleState()
     {
+        // 事件的 += 不会自动去重，必须先取消订阅再订阅，否则每调用一次就会多注册一个处理器
+        RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
         if (HideOnRule)
         {
             CheckHideRule();
@@ -353,7 +355,6 @@ public class MainWindowLine : ContentControl, INotificationConsumer
         }
         else
         {
-            RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
             IsVisibleInternal = true;
         }
         UpdateHiddenState();
@@ -680,6 +681,23 @@ public class MainWindowLine : ContentControl, INotificationConsumer
     }
 
     private async void ProcessNotification()
+    {
+        // async void 的异常无法被调用方捕获，这里统一接管并记录日志，
+        // 否则提醒播放过程中的任何异常都会变成未处理异常导致进程崩溃
+        try
+        {
+            await ProcessNotificationCoreAsync();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "处理通知请求失败。");
+            // 异常路径下也要释放锁，否则后续通知永远不会再被处理
+            _isOverlayOpen = false;
+            MainWindow.ReleaseTopmostLock(TopmostLock);
+        }
+    }
+
+    private async Task ProcessNotificationCoreAsync()
     {
         if (_isUnloading)
         {
