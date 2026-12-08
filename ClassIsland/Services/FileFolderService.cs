@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ClassIsland.Core;
+using ClassIsland.Helpers;
 using ClassIsland.Services.AppUpdating;
 using ClassIsland.Services.Management;
 using ClassIsland.Services.SpeechService;
@@ -160,7 +161,7 @@ public class FileFolderService(SettingsService settingsService, ILogger<FileFold
                     foreach (var file in Directory.EnumerateFiles(folderPath, "*", SearchOption.AllDirectories))
                     {
                         var relativePath = Path.GetRelativePath(rootPath, file);
-                        archive.CreateEntryFromFile(file, relativePath);
+                        archive.CreateEntryFromFile(file, ZipHelper.NormalizeEntryName(relativePath));
                     }
                 }
             }
