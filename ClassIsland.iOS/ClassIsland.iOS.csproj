@@ -28,11 +28,6 @@
     <TrimMode>copy</TrimMode>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(UseInterpreter)' == 'true' And '$(MtouchInterpreter)' == ''">
-    <!-- 保留插件及动态代码的解释执行能力，仅将界面布局、渲染和宿主业务程序集交给 Mono AOT。 -->
-    <MtouchInterpreter>all,-Avalonia.Base,-Avalonia.Controls,-Avalonia.Markup,-Avalonia.Markup.Xaml,-Avalonia.iOS,-Avalonia.Skia,-Avalonia.HarfBuzz,-SkiaSharp,-HarfBuzzSharp,-FluentAvalonia,-ClassIsland.Shared,-ClassIsland.Core,-ClassIsland</MtouchInterpreter>
-  </PropertyGroup>
-
   <ItemGroup Condition="'$(ClassIslandIosSideloadMode)' == 'true'">
     <!-- TrimMode=copy 不会保留默认仅以 Main 为根的入口程序集。
          原生调用的 AppDelegate 构造函数和启动回调也必须作为链接根保留。 -->
