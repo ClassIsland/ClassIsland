@@ -136,6 +136,65 @@ public sealed class LessonsActivationTests
     }
 
     [Fact]
+    public void TimerTick_AfterBreak_UsesTheSecondLessonAndItsSubject()
+    {
+        using var fixture = new LessonsFixture();
+        fixture.Profile.ScheduleType = ScheduleType.Schedule;
+        var date = DateOnly.FromDateTime(fixture.Now);
+        foreach (var hour in new[] { 8, 9 })
+        {
+            var subjectId = Guid.NewGuid();
+            fixture.Profile.Subjects.Add(subjectId, new Subject { Name = $"Lesson {hour}" });
+            fixture.Profile.ScheduleItems.Add(Guid.NewGuid(), new ScheduleItem
+            {
+                SubjectId = subjectId,
+                StartTime = TimeSpan.FromHours(hour),
+                EndTime = TimeSpan.FromHours(hour + 0.75),
+                EnableRule = new TimeRule { Type = TimeRule.TimeRuleType.Date, EnableDates = [date] }
+            });
+        }
+
+        fixture.Now = fixture.Now.Date.AddHours(8.9);
+        fixture.Tick();
+        Assert.Equal(TimeState.Breaking, fixture.Lessons.CurrentState);
+        Assert.Equal("Lesson 9", fixture.Lessons.NextClassSubject.Name);
+        var upcoming = fixture.Lessons.NextClassInfo;
+
+        fixture.Now = fixture.Now.Date.AddHours(9.1);
+        fixture.Tick();
+        Assert.Equal(TimeState.OnClass, fixture.Lessons.CurrentState);
+        Assert.Equal(2, fixture.Lessons.CurrentSelectedIndex);
+        Assert.Equal("Lesson 9", fixture.Lessons.CurrentSubject?.Name);
+        Assert.Same(upcoming, fixture.Lessons.CurrentClassInfo);
+    }
+
+    [Theory]
+    [InlineData(-7, 0, 4)]
+    [InlineData(-1, 1, 1)]
+    [InlineData(7, 1, 3)]
+    [InlineData(28, 0, 1)]
+    public void WeeklyRule_MatchesCyclePositionWithOffset(int days, int offset, int expected)
+    {
+        using var fixture = new LessonsFixture();
+        var settings = IAppHost.GetService<SettingsService>().Settings;
+        settings.SingleWeekStartTime = fixture.Now.Date.AddDays(-days);
+        settings.MultiWeekRotationMaxCycle = 4;
+        settings.MultiWeekRotationOffset = [-1, -1, 0, 0, offset];
+        fixture.Profile.TempClassPlanId = null;
+        fixture.Plan.TimeRule = new TimeRule
+        {
+            Type = TimeRule.TimeRuleType.Weekly,
+            WeekDay = (int)fixture.Now.DayOfWeek,
+            WeekCountDivTotal = 4,
+            WeekCountDiv = expected
+        };
+
+        Assert.Equal(expected, fixture.Lessons.GetCyclePositionsByDate(fixture.Now)[4]);
+        Assert.Same(fixture.Plan, fixture.Lessons.GetClassPlanByDate(fixture.Now));
+        Assert.Null(fixture.Lessons.GetClassPlanByDate(fixture.Now.AddDays(7)));
+    }
+
+    [Fact]
     public void ScheduleChanges_UpdateCurrentCourseLocationAndDisabledState()
     {
         using var fixture = new LessonsFixture();

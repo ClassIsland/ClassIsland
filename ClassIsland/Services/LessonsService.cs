@@ -482,6 +482,11 @@ public class LessonsService : ObservableRecipient, ILessonsService
                 return IsTimeRuleSatisfied(x.Value.EnableRule, ruleDate.ToDateTime(TimeOnly.MinValue));
             })
             .ToList();
+        if (activeItems.Count == 0)
+        {
+            return [];
+        }
+
         var suppressedIds = Profile.ScheduleItems.Values
             .Where(x => x.ReplacementTarget is { } target &&
                         DateOnly.FromDateTime(target.Date) == displayDate)
@@ -869,9 +874,12 @@ public class LessonsService : ObservableRecipient, ILessonsService
         LoadCurrentClassPlan();
         // 直接设置最终激活状态，避免每轮先停用再启用，反复触发日历刷新和通知同步。
         var currentTimeLayout = CurrentClassPlan?.TimeLayout;
-        foreach (var i in Profile.TimeLayouts.Where(i => !i.Value.IsActivatedManually))
+        foreach (var (_, timeLayout) in Profile.TimeLayouts)
         {
-            i.Value.IsActivated = ReferenceEquals(i.Value, currentTimeLayout);
+            if (!timeLayout.IsActivatedManually)
+            {
+                timeLayout.IsActivated = ReferenceEquals(timeLayout, currentTimeLayout);
+            }
         }
         foreach (var i in Profile.ClassPlans)
         {
@@ -1020,14 +1028,19 @@ public class LessonsService : ObservableRecipient, ILessonsService
 
     private int GetClassIndex(int index)
     {
-        if (index < 0 || index >= CurrentClassPlan?.TimeLayout?.Layouts.Count )
+        var layout = CurrentClassPlan?.TimeLayout?.Layouts;
+        if (layout == null || index < 0 || index >= layout.Count || layout[index].TimeType != 0)
         {
             return -1;
         }
-        var k = CurrentClassPlan?.TimeLayout?.Layouts[index];
-        var l = (from t in CurrentClassPlan?.TimeLayout?.Layouts where t.TimeType == 0 select t).ToList();
-        var i = l.IndexOf(k);
-        return i;
+
+        var classIndex = 0;
+        for (var i = 0; i < index; i++)
+        {
+            if (layout[i].TimeType == 0)
+                classIndex++;
+        }
+        return classIndex;
     }
 
     public TimeState CurrentOverlayEventStatus
@@ -1113,8 +1126,7 @@ public class LessonsService : ObservableRecipient, ILessonsService
                     return false;
                 if (rule.WeekCountDiv == 0)
                     return true;
-                var rotation = GetCyclePositionsByDate(time);
-                return rule.WeekCountDiv == rotation[rule.WeekCountDivTotal];
+                return rule.WeekCountDiv == GetCyclePosition(GetElapsedWeeks(time), rule.WeekCountDivTotal);
             case TimeRule.TimeRuleType.Date:
                 return rule.EnableDates.Contains(date);
             case TimeRule.TimeRuleType.Loop:
@@ -1123,6 +1135,18 @@ public class LessonsService : ObservableRecipient, ILessonsService
             default:
                 return false;
         }
+    }
+
+    private int GetElapsedWeeks(DateTime date) =>
+        (int)Math.Floor((date.Date - Settings.SingleWeekStartTime.Date).TotalDays / 7);
+
+    private int GetCyclePosition(int elapsedWeeks, int cycleLength)
+    {
+        if (cycleLength < 2) return -1;
+        var offset = Settings.MultiWeekRotationOffset.GetValueOrDefault(cycleLength);
+        var position = (elapsedWeeks + offset) % cycleLength;
+        // 在 C# 中，负数取模为负。
+        return (position < 0 ? position + cycleLength : position) + 1;
     }
 
     /// <summary>
@@ -1139,16 +1163,11 @@ public class LessonsService : ObservableRecipient, ILessonsService
     {
         referenceTime ??= ExactTimeService.GetCurrentLocalDateTime();
         var cyclePositions = new ObservableCollection<int>([-1, -1]);
-        var totalElapsedWeeks = (int)Math.Floor((referenceTime.Value.Date - Settings.SingleWeekStartTime.Date).TotalDays / 7);
+        var totalElapsedWeeks = GetElapsedWeeks(referenceTime.Value);
 
         for (int cycleLength = 2; cycleLength <= Settings.MultiWeekRotationMaxCycle; cycleLength++)
         {
-            int cycleOffset = Settings.MultiWeekRotationOffset.GetValueOrDefault(cycleLength);
-            int positionInCycle = (totalElapsedWeeks + cycleOffset) % cycleLength;
-            // 在 C# 中，负数取模为负。
-            if (positionInCycle < 0)
-                positionInCycle += cycleLength;
-            cyclePositions.Add(positionInCycle + 1);
+            cyclePositions.Add(GetCyclePosition(totalElapsedWeeks, cycleLength));
         }
         return cyclePositions;
     }
