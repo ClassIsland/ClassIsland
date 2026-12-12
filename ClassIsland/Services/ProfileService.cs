@@ -378,6 +378,14 @@ public partial class ProfileService : IProfileService, INotifyPropertyChanged
 
     public void CleanExpiredTempClassPlan()
     {
+        // 课程计时器也会调用此方法。没有预定或临时层时，无需构造清理用的集合。
+        if (Profile.OrderedSchedules.Count == 0 &&
+            !Profile.ClassPlans.Any(x => x.Value.IsOverlay) &&
+            !Profile.TimeLayouts.Any(x => x.Value.IsOverlay))
+        {
+            return;
+        }
+
         var today = IAppHost.GetService<IExactTimeService>().GetCurrentLocalDateTime().Date;
         foreach (var (key, _) in Profile.OrderedSchedules
                      .Where(x => x.Key < today)
