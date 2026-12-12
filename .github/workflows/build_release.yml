@@ -230,7 +230,7 @@ jobs:
           enableCodeSigning: 'false'
         run: ./build.sh PublishApp
 
-      - name: Verify iOS interpreter mode
+      - name: Verify iOS interpreter and UI AOT modules
         run: |
           set -euo pipefail
           runtime_entry="ClassIsland.iOS/obj/$IOS_DISTRIBUTION/$IOS_CONFIGURATION/net10.0-ios/$IOS_RUNTIME_IDENTIFIER/linker-cache/main.arm64.mm"
@@ -238,7 +238,13 @@ jobs:
             echo "::error::The iOS build must enable the Mono interpreter"
             exit 1
           fi
-          echo "Verified Mono interpreter mode for $IOS_CONFIGURATION / $IOS_RUNTIME_IDENTIFIER"
+          for module in Avalonia_Base Avalonia_Controls Avalonia_Skia ClassIsland_Core ClassIsland; do
+            if ! grep -Fq "mono_aot_register_module (mono_aot_module_${module}_info);" "$runtime_entry"; then
+              echo "::error::Missing iOS UI AOT module $module"
+              exit 1
+            fi
+          done
+          echo "Verified Mono interpreter and UI AOT modules for $IOS_CONFIGURATION / $IOS_RUNTIME_IDENTIFIER"
 
       - name: Normalize unsigned IPA
         run: bash ./tools/ci/normalize-ios-ipa.sh "$IPA_PATH"

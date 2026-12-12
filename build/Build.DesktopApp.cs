@@ -92,7 +92,7 @@ public partial class Build
                         .SetProperty("GeneratePackageOnBuild", false)
                         .SetProperty("WarningsAsErrors", "CA1416")
                         .SetProperty("RuntimeIdentifier", RuntimeIdentifier)
-                        // Release 默认使用 AOT；发布包显式启用解释器，与本地调试的托管执行模式一致。
+                        // 保留 Mono 解释器，Release 的界面程序集由 iOS 项目指定使用 AOT。
                         .SetProperty("UseInterpreter", true)
                         .SetProperty("ArchiveOnBuild", enableCodeSigning)
                         .SetProperty("BuildIpa", true)
