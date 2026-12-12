@@ -1170,7 +1170,10 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         finally
         {
             ReleaseResources();
-            GC.Collect();
+            if (!PlatformHelper.IsAppleMobile)
+            {
+                GC.Collect();
+            }
         }
     }
 

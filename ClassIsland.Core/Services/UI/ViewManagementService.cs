@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Abstractions.Services.UI;
 using ClassIsland.Core.Enums.UI;
+using ClassIsland.Core.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ClassIsland.Core.Services.UI;
@@ -37,6 +38,12 @@ public class ViewManagementService
         {
             LoadedViews.Remove(typeof(T), out _);
             view.Closed -= ViewOnClosed;
+
+            // iOS 关闭页面后仍在同一窗口交互，避免延迟的全堆回收打断下一次操作。
+            if (PlatformHelper.IsAppleMobile)
+            {
+                return;
+            }
 
             DispatcherTimer.RunOnce(() =>
             {
