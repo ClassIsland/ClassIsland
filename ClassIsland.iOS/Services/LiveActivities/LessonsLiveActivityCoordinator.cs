@@ -533,17 +533,6 @@ internal sealed class LessonsLiveActivityCoordinator(
     {
         var displayOptions = LessonLiveActivitySettingsPolicy.GetDisplayOptions(settings, snapshot.IsUpcomingLesson);
         var subtitle = RemoveRenderedCountdown(snapshot.Content, snapshot.RemainingText);
-        var compactText = snapshot.Title.Contains('·')
-            ? snapshot.Title[(snapshot.Title.IndexOf('·') + 1)..].Trim()
-            : snapshot.Title;
-        if (snapshot.State == TimeState.Breaking)
-        {
-            compactText = "休";
-        }
-        else if (!string.IsNullOrWhiteSpace(snapshot.LessonInitial))
-        {
-            compactText = snapshot.LessonInitial.Trim();
-        }
 
         return new LessonLiveActivityContent(
             snapshot.IntervalKey,
@@ -557,7 +546,7 @@ internal sealed class LessonsLiveActivityCoordinator(
             snapshot.Title,
             subtitle,
             snapshot.SubText,
-            compactText,
+            snapshot.CompactLessonName,
             snapshot.StartTime,
             snapshot.EndTime,
             IsUpcomingLesson: snapshot.IsUpcomingLesson)

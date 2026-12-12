@@ -25,6 +25,12 @@ internal sealed record LessonsLiveActivitySnapshot(
 
     public string LessonIconExpression { get; init; } = "";
 
+    internal string CompactLessonName => State == TimeState.Breaking && !IsUpcomingLesson
+        ? "休"
+        : !string.IsNullOrWhiteSpace(LessonInitial)
+            ? LessonInitial.Trim()
+            : ActivityDetails?.LessonName ?? Title[(Title.IndexOf('·') + 1)..].Trim();
+
     public bool HasProgress => ProgressMax > 0;
 
     public int RemainingSeconds => HasProgress

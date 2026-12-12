@@ -1,4 +1,5 @@
 using ClassIsland.Core.Abstractions.Services;
+using ClassIsland.Models.LiveActivities;
 using ClassIsland.Services.LiveActivities;
 using ClassIsland.Shared.Enums;
 using ClassIsland.Shared.Models.Profile;
@@ -8,6 +9,24 @@ namespace ClassIsland.Lessons.Tests;
 
 public sealed class LessonsLiveActivitySnapshotFactoryTests
 {
+    [Theory]
+    [InlineData(TimeState.OnClass, false, " 高数 ", "高数")]
+    [InlineData(TimeState.Breaking, true, " 物 ", "物")]
+    [InlineData(TimeState.Breaking, true, "", "大学物理")]
+    [InlineData(TimeState.Breaking, false, "", "休")]
+    [InlineData(TimeState.None, true, " ", "大学物理")]
+    public void CompactLessonName_OnlyUsesBreakLabelWithoutUpcomingLesson(
+        TimeState state, bool upcoming, string initial, string expected)
+    {
+        var snapshot = new LessonsLiveActivitySnapshot(
+            state, "preview", "下一节 · 大学物理", "", "", "", IsUpcomingLesson: upcoming)
+        {
+            LessonInitial = initial
+        };
+
+        Assert.Equal(expected, snapshot.CompactLessonName);
+    }
+
     [Theory]
     [InlineData(TimeState.OnClass, "B302", "B302")]
     [InlineData(TimeState.None, "B302", "B302")]
@@ -43,6 +62,7 @@ public sealed class LessonsLiveActivitySnapshotFactoryTests
 
         var snapshot = factory.Create();
 
+        Assert.Equal("数", snapshot.CompactLessonName);
         Assert.Equal(expected, snapshot.ActivityDetails?.Location);
         Assert.Equal("王老师", snapshot.ActivityDetails?.TeacherName);
         classInfo.Location = "C403";

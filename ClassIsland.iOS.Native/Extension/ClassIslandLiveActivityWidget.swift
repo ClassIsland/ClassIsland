@@ -8,15 +8,8 @@ private let activityAccent = Color(red: 0.54, green: 0.83, blue: 1)
 private let activitySecondary = Color(red: 0.64, green: 0.69, blue: 0.74)
 
 private enum ActivityLayout {
-    static let contentHorizontalPadding: CGFloat = 14
-    static let contentVerticalPadding: CGFloat = 10
-    static let sectionSpacing: CGFloat = 10
     static let rowSpacing: CGFloat = 8
-    static let timerCardHorizontalPadding: CGFloat = 12
-    static let timerCardVerticalPadding: CGFloat = 8
-    static let timerCardCornerRadius: CGFloat = 16
-    static let islandHorizontalPadding: CGFloat = 8
-    static let islandVerticalPadding: CGFloat = 8
+    static let islandPadding: CGFloat = 8
 }
 
 struct ClassIslandLiveActivityWidget: Widget {
@@ -27,136 +20,145 @@ struct ClassIslandLiveActivityWidget: Widget {
                 .activityBackgroundTint(Color(red: 0.035, green: 0.055, blue: 0.07).opacity(0.94))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
-            DynamicIsland {
+            let state = context.state
+            let isStale = context.classIslandIsStale
+            let rows = isStale ? [] : state.expandedRows
+            let visible = rows.flatMap { $0 }
+            let hasSchedule = visible.contains { $0.kind == "schedule" && !$0.text.isEmpty }
+            let hasCourseTimer = visible.contains { $0.kind == "countdown" && $0.targetTime == nil }
+
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    ClassIslandBrandIcon(size: 26)
-                        .padding(.leading, ActivityLayout.islandHorizontalPadding)
-                        .padding(.top, ActivityLayout.islandVerticalPadding)
+                    VStack(alignment: .leading, spacing: 1) {
+                        ClassIslandPhaseLabel(state: state, isStale: isStale)
+                        if !isStale, state.components != nil, !hasSchedule, let name = state.subjectName {
+                            Text(name).font(.headline).foregroundStyle(.white)
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                    }
+                    .padding(.leading, ActivityLayout.islandPadding)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if context.state.showRemainingTime {
-                        ClassIslandIslandTimer(state: context.state, isStale: context.classIslandIsStale)
-                            .font(.system(size: 18, weight: .semibold, design: .rounded))
-                            .foregroundStyle(activityAccent)
-                            .frame(width: 72, alignment: .trailing)
-                            .padding(.trailing, ActivityLayout.islandHorizontalPadding)
-                            .padding(.top, ActivityLayout.islandVerticalPadding)
+                    if !isStale && !hasCourseTimer, let range = state.timerRange {
+                        ClassIslandTimer(state: state, range: range, compact: true)
+                            .padding(.trailing, ActivityLayout.islandPadding)
                     }
                 }
-                DynamicIslandExpandedRegion(.center) {
-                    HStack(spacing: 7) {
-                        ClassIslandLessonIcon(encodedImage: context.state.details?.iconPngBase64, size: 22)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(context.state.phase == .breaking ? context.state.phase.displayName : context.state.displayedLessonName)
-                                .font(.headline).lineLimit(1).minimumScaleFactor(0.75)
-                            if context.state.showSubjectName {
-                                Text(context.state.phase == .breaking ? "下节课：\(context.state.lessonName)" : context.state.phase.displayName)
-                                    .font(.caption).foregroundStyle(activityAccent).lineLimit(1).minimumScaleFactor(0.75)
-                            }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(alignment: .leading, spacing: ActivityLayout.rowSpacing) {
+                        if isStale {
+                            ClassIslandStaleNotice(state: state)
+                        } else if state.components == nil {
+                            ClassIslandLessonSummary(state: state, onLockScreen: false)
+                        } else if !rows.isEmpty {
+                            ClassIslandExpandedComponents(rows: rows, state: state)
                         }
                     }
                     .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    if let components = context.state.components {
-                        if !components.isEmpty {
-                            ClassIslandExpandedComponents(
-                                components: components,
-                                state: context.state,
-                                isStale: context.classIslandIsStale)
-                                .padding(.horizontal, ActivityLayout.islandHorizontalPadding)
-                                .padding(.vertical, ActivityLayout.islandVerticalPadding)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: ActivityLayout.rowSpacing) {
-                            if context.state.hasLessonMetadata {
-                                HStack(alignment: .firstTextBaseline) {
-                                    if let location = context.state.displayedLocation {
-                                        Label(location, systemImage: "mappin.and.ellipse")
-                                    }
-                                    if let teacherName = context.state.displayedTeacherName {
-                                        Label(teacherName, systemImage: "person")
-                                    }
-                                    Spacer(minLength: 8)
-                                    if !context.state.displayedTimeText.isEmpty {
-                                        Text(context.state.displayedTimeText).monospacedDigit()
-                                    }
-                                }
-                                .font(.caption).foregroundStyle(activitySecondary).lineLimit(1)
-                            }
-                            if context.classIslandIsStale {
-                                ClassIslandStaleNotice()
-                            } else {
-                                ClassIslandProgressView(state: context.state)
-                                ClassIslandRemainingTimeView(state: context.state)
-                            }
-                        }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, ActivityLayout.islandHorizontalPadding)
-                        .padding(.vertical, ActivityLayout.islandVerticalPadding)
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, ActivityLayout.islandPadding)
+                    .padding(.vertical, ActivityLayout.islandPadding)
                 }
             } compactLeading: {
-                HStack(spacing: 4) {
-                    ClassIslandLessonIcon(encodedImage: context.state.details?.iconPngBase64, size: 17)
-                    if context.state.showSubjectName {
-                        Text(context.state.compactText).font(.caption2).lineLimit(1).foregroundStyle(.white)
-                            .frame(maxWidth: 36, alignment: .leading)
-                    }
-                }
-            } compactTrailing: {
-                if context.state.showRemainingTime {
-                    ClassIslandIslandTimer(state: context.state, isStale: context.classIslandIsStale)
-                        .font(.caption.monospacedDigit()).foregroundStyle(activityAccent)
-                        // 系统倒计时会占满提议宽度，需要在灵动岛区域内限制宽度。
-                        .frame(width: 52, alignment: .trailing)
-                } else {
-                    Image(systemName: context.classIslandIsStale ? "exclamationmark.triangle.fill" : context.state.phase.symbolName)
-                        .foregroundStyle(context.classIslandIsStale ? .orange : activityAccent)
-                }
-            } minimal: {
-                if context.classIslandIsStale {
+                if isStale {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 } else {
-                    ClassIslandLessonIcon(encodedImage: context.state.details?.iconPngBase64, size: 20)
+                    HStack(spacing: 3) {
+                        ClassIslandPhaseIcon(state: state, size: 16)
+                        if state.timerRange != nil, state.compactName != nil {
+                            ClassIslandCompactName(state: state)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(state.accessibleTitle)
+                }
+            } compactTrailing: {
+                if isStale {
+                    Text("待更新").font(.caption2.weight(.medium)).foregroundStyle(.orange)
+                } else if let range = state.timerRange {
+                    ClassIslandTimerDigits(range: range)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .frame(width: 48, alignment: .trailing)
+                        .accessibilityLabel(Text(state.timerLabel) + Text(timerInterval: range, countsDown: true))
+                } else if state.compactName != nil {
+                    ClassIslandCompactName(state: state)
+                } else {
+                    Text(state.phase.displayName).font(.caption2).foregroundStyle(activityAccent)
+                }
+            } minimal: {
+                if isStale {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        .accessibilityLabel("课表待更新")
+                } else if state.phase == .onClass, let range = state.progressRange {
+                    ProgressView(timerInterval: range, countsDown: false) {
+                        EmptyView()
+                    } currentValueLabel: {
+                        EmptyView()
+                    }
+                    .progressViewStyle(.circular)
+                    .tint(activityAccent)
+                    .frame(width: 28, height: 28)
+                    .overlay { ClassIslandPhaseIcon(state: state, size: 14) }
+                    .accessibilityLabel(state.accessibleTitle)
+                } else {
+                    ClassIslandPhaseIcon(state: state, size: 20)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(state.accessibleTitle)
                 }
             }
-            .widgetURL(context.state.deepLinkURL)
+            .widgetURL(state.deepLinkURL)
             .keylineTint(activityAccent)
         }
     }
 }
 
-private struct ClassIslandExpandedComponents: View {
-    let components: [ClassIslandActivityComponent]
+private struct ClassIslandPhaseIcon: View {
     let state: ClassIslandActivityAttributes.ContentState
-    let isStale: Bool
+    let size: CGFloat
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(visibleRows.enumerated()), id: \.offset) { _, row in
-                HStack(alignment: .center, spacing: 12) {
-                    ForEach(Array(row.enumerated()), id: \.offset) { _, component in
-                        componentView(component)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-            if isStale && !components.isEmpty {
-                Label("课程状态可能已变化，请打开 App 更新", systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 10)).foregroundStyle(.orange).lineLimit(1)
-            }
+        if state.phase == .onClass {
+            ClassIslandLessonIcon(encodedImage: state.details?.iconPngBase64, size: size)
+        } else {
+            Image(systemName: state.phase.symbolName)
+                .font(.system(size: size, weight: .medium))
+                .foregroundStyle(activityAccent)
         }
-        .foregroundStyle(.white)
     }
+}
 
-    private var visibleRows: [[ClassIslandActivityComponent]] {
+private struct ClassIslandCompactName: View {
+    let state: ClassIslandActivityAttributes.ContentState
+
+    var body: some View {
+        let text = state.compactName ?? ""
+        ViewThatFits(in: .horizontal) {
+            Text(text).fixedSize()
+            Text(String(text.prefix(2))).fixedSize()
+            Text(String(text.prefix(1)))
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .frame(maxWidth: 30, alignment: .leading)
+    }
+}
+
+private extension ClassIslandActivityComponent {
+    var hasScheduleDetailRow: Bool {
+        kind == "schedule" && !text.isEmpty && !secondaryText.isEmpty && !extraText.isEmpty
+    }
+}
+
+private extension ClassIslandActivityAttributes.ContentState {
+    var expandedRows: [[ClassIslandActivityComponent]] {
         var rows: [[ClassIslandActivityComponent]] = []
+        var hasCourseTimer = false
         let supportedKinds = ["schedule", "date", "clock", "weather", "countdown", "text", "separator"]
-        for component in components.prefix(6) where supportedKinds.contains(component.kind) {
-            if component.kind == "countdown" && component.targetTime == nil && !state.showRemainingTime {
-                continue
+        for component in (components ?? []).prefix(6) where supportedKinds.contains(component.kind) {
+            if component.kind == "countdown" && component.targetTime == nil {
+                guard timerRange != nil, !hasCourseTimer else { continue }
+                hasCourseTimer = true
             }
             if !isFullWidth(component), let last = rows.last, last.count == 1,
                let previous = last.first, !isFullWidth(previous) {
@@ -166,28 +168,46 @@ private struct ClassIslandExpandedComponents: View {
             }
         }
 
-        // 展开态高度由系统限制；保留前面的组件，避免高密度配置裁切。
-        let heightBudget: CGFloat = isStale ? 72 : 86
+        // 先确定实际可见的行，再决定标题和倒计时是否需要在顶部补齐。
         var usedHeight: CGFloat = 0
         return rows.prefix { row in
             let rowHeight = row.map(estimatedHeight).max() ?? 0
             let nextHeight = usedHeight + (usedHeight > 0 ? 4 : 0) + rowHeight
-            guard nextHeight <= heightBudget else { return false }
+            guard nextHeight <= 86 else { return false }
             usedHeight = nextHeight
             return true
         }.map { $0 }
     }
 
-    private func isFullWidth(_ component: ClassIslandActivityComponent) -> Bool {
+    func isFullWidth(_ component: ClassIslandActivityComponent) -> Bool {
         ["schedule", "text"].contains(component.kind)
     }
 
-    private func estimatedHeight(_ component: ClassIslandActivityComponent) -> CGFloat {
+    func estimatedHeight(_ component: ClassIslandActivityComponent) -> CGFloat {
         switch component.kind {
         case "separator": return 14
         case "schedule":
-            return 18 + (component.showProgress && !isStale && state.progressRange != nil ? 7 : 0)
+            return 18 + (component.hasScheduleDetailRow ? 16 : 0)
+                + (component.showProgress && progressRange != nil ? 7 : 0)
         default: return 16
+        }
+    }
+}
+
+private struct ClassIslandExpandedComponents: View {
+    let rows: [[ClassIslandActivityComponent]]
+    let state: ClassIslandActivityAttributes.ContentState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .center, spacing: 12) {
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, component in
+                        componentView(component)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
         }
     }
 
@@ -197,30 +217,38 @@ private struct ClassIslandExpandedComponents: View {
         case "separator":
             Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1, height: 14)
         case "schedule":
-            HStack(spacing: 6) {
-                componentIcon(component)
-                Text(component.text).fontWeight(.semibold)
-                if !component.secondaryText.isEmpty {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) {
+                    componentIcon(component)
+                    if !component.text.isEmpty {
+                        Text(component.text).font(.system(size: 15, weight: .semibold))
+                            .layoutPriority(1)
+                    }
+                    if !component.secondaryText.isEmpty && !component.hasScheduleDetailRow {
+                        Text(component.secondaryText).foregroundStyle(activitySecondary)
+                    }
+                    if !component.extraText.isEmpty {
+                        Spacer(minLength: 4)
+                        Text(component.extraText).foregroundStyle(activitySecondary)
+                    }
+                }
+                .font(.system(size: 12, weight: .medium)).lineLimit(1)
+                if component.hasScheduleDetailRow {
                     Text(component.secondaryText)
-                        .foregroundStyle(activitySecondary)
+                        .font(.system(size: 12, weight: .medium)).foregroundStyle(activitySecondary)
+                        .lineLimit(1).padding(.leading, 22)
                 }
-                if !component.extraText.isEmpty {
-                    Spacer(minLength: 4)
-                    Text(component.extraText)
-                        .foregroundStyle(activitySecondary)
+                if component.showProgress {
+                    ClassIslandProgressView(state: state)
                 }
-            }
-            .font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.65)
-            if component.showProgress && !isStale {
-                ClassIslandProgressView(state: state).padding(.top, 1)
             }
         case "countdown":
             HStack(spacing: 6) {
                 componentIcon(component)
-                Text(component.text.isEmpty ? "剩余" : component.text)
-                    .font(.system(size: 10)).foregroundStyle(activitySecondary).lineLimit(1)
+                Text(component.targetTime == nil ? state.timerLabel : component.text)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(activitySecondary).lineLimit(1)
                 countdownValue(component)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(activityAccent).layoutPriority(1)
             }
         case "clock":
@@ -239,10 +267,10 @@ private struct ClassIslandExpandedComponents: View {
         case "date", "weather", "text":
             HStack(spacing: 6) {
                 componentIcon(component)
-                Text(component.text).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(component.text).font(.system(size: 12, weight: .medium)).lineLimit(1)
                 if !component.secondaryText.isEmpty {
                     Text(component.secondaryText)
-                        .font(.system(size: 10)).foregroundStyle(activitySecondary).lineLimit(1)
+                        .font(.system(size: 11)).foregroundStyle(activitySecondary).lineLimit(1)
                 }
             }
         default:
@@ -254,23 +282,19 @@ private struct ClassIslandExpandedComponents: View {
     private func countdownValue(_ component: ClassIslandActivityComponent) -> some View {
         if let targetTime = component.targetTime {
             let targetDate = Date(timeIntervalSince1970: targetTime)
-            if targetDate > Date() {
-                Text(timerInterval: Date()...targetDate,
+            let now = Date()
+            if targetDate > now {
+                Text(timerInterval: now...targetDate,
                      countsDown: true, showsHours: true)
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.85)
                     .multilineTextAlignment(.leading)
             } else {
                 Text("已到日期")
             }
-        } else if isStale {
-            Text("待更新")
-        } else if let range = state.progressRange {
+        } else if let range = state.timerRange {
             Text(timerInterval: range, countsDown: true, showsHours: false)
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.85)
                 .multilineTextAlignment(.leading)
-        } else {
-            Text(component.secondaryText.isEmpty ? "暂无课程" : component.secondaryText)
-                .lineLimit(1)
         }
     }
 
@@ -290,129 +314,142 @@ struct ClassIslandLockScreenView: View {
     let isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ActivityLayout.sectionSpacing) {
-            HStack(spacing: 8) {
-                ClassIslandBrandIcon(size: 24)
-                Text("ClassIsland").font(.system(size: 15, weight: .semibold))
+        VStack(alignment: .leading, spacing: ActivityLayout.rowSpacing) {
+            HStack(spacing: 7) {
+                ClassIslandBrandIcon(size: 19)
+                ClassIslandPhaseLabel(state: state, isStale: isStale)
                 Spacer(minLength: 4)
-                HStack(spacing: 5) {
-                    if state.phase == .onClass {
-                        Circle().fill(activityAccent).frame(width: 6, height: 6)
-                    } else {
-                        Image(systemName: state.phase.symbolName)
-                    }
-                    Text(state.phase.displayName)
+                if !isStale, let interval = state.intervalLabel {
+                    Text(interval).font(.caption.monospacedDigit()).foregroundStyle(activitySecondary)
                 }
-                .font(.system(size: 12, weight: .medium)).foregroundStyle(activityAccent)
             }
-            if state.phase == .onClass {
-                currentLesson
-                if isStale {
-                    ClassIslandStaleNotice()
-                } else {
-                    VStack(spacing: ActivityLayout.rowSpacing) {
-                        ClassIslandProgressView(state: state)
-                        ClassIslandRemainingTimeView(state: state)
-                    }
-                }
+            if isStale {
+                ClassIslandStaleNotice(state: state)
             } else {
-                upcomingLesson
-                if isStale {
-                    ClassIslandStaleNotice()
-                } else if state.showRemainingTime && state.progressRange != nil {
-                    VStack(spacing: 0) {
-                        Label(state.details == nil ? "当前时段剩余" : "距离上课还有", systemImage: "clock")
-                            .font(.system(size: 11)).foregroundStyle(activitySecondary)
-                        ClassIslandIslandTimer(state: state, isStale: false, textAlignment: .center)
-                            .font(.system(size: 26, weight: .semibold, design: .rounded))
-                            .foregroundStyle(activityAccent)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, ActivityLayout.timerCardHorizontalPadding)
-                    .padding(.vertical, ActivityLayout.timerCardVerticalPadding)
-                    .background(
-                        Color.white.opacity(0.045),
-                        in: RoundedRectangle(cornerRadius: ActivityLayout.timerCardCornerRadius))
-                }
+                ClassIslandLessonSummary(state: state, onLockScreen: true)
             }
         }
-        .padding(.horizontal, ActivityLayout.contentHorizontalPadding)
-        .padding(.vertical, ActivityLayout.contentVerticalPadding)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .foregroundStyle(.white)
     }
+}
 
-    private var currentLesson: some View {
-        HStack(alignment: .center, spacing: 10) {
-            ClassIslandLessonIcon(encodedImage: state.details?.iconPngBase64, size: 26)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("当前课程").font(.system(size: 11)).foregroundStyle(activitySecondary)
-                Text(state.displayedLessonName).font(.system(size: 16, weight: .semibold))
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                if let teacherName = state.displayedTeacherName {
-                    Label(teacherName, systemImage: "person")
-                        .font(.system(size: 11)).foregroundStyle(activitySecondary).lineLimit(1)
+private struct ClassIslandPhaseLabel: View {
+    let state: ClassIslandActivityAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if isStale {
+                Image(systemName: "exclamationmark.triangle.fill")
+            } else if state.phase == .onClass {
+                Circle().frame(width: 6, height: 6)
+            } else {
+                Image(systemName: state.phase.symbolName)
+            }
+            Text(isStale ? "待更新" : state.phase.displayName)
+        }
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(isStale ? Color.orange : activityAccent)
+        .lineLimit(1)
+    }
+}
+
+private struct ClassIslandLessonTitle: View {
+    let name: String
+
+    var body: some View {
+        Text(name)
+            .font(.system(size: 21, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.8)
+    }
+}
+
+private struct ClassIslandLessonSummary: View {
+    let state: ClassIslandActivityAttributes.ContentState
+    let onLockScreen: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ActivityLayout.rowSpacing) {
+            if onLockScreen && (state.subjectName != nil || state.displayedLocation != nil || state.timerRange != nil) {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        if let name = state.subjectName {
+                            ClassIslandLessonTitle(name: name)
+                        }
+                        location
+                    }
+                    Spacer(minLength: 0)
+                    if let range = state.timerRange {
+                        ClassIslandTimer(state: state, range: range, compact: false)
+                            .layoutPriority(1)
+                    }
+                }
+            } else if !onLockScreen && (state.subjectName != nil || state.displayedLocation != nil) {
+                HStack(spacing: 10) {
+                    if let name = state.subjectName {
+                        ClassIslandLessonTitle(name: name)
+                    }
+                    Spacer(minLength: 0)
+                    location
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if state.displayedLocation != nil || !state.displayedTimeText.isEmpty {
-                Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1, height: 32)
+            if !state.displayedTimeText.isEmpty || state.displayedTeacherName != nil {
+                HStack(spacing: 10) {
+                    if !state.displayedTimeText.isEmpty {
+                        Label(state.displayedTimeText, systemImage: "clock")
+                            .monospacedDigit().layoutPriority(1)
+                    }
+                    if let teacher = state.displayedTeacherName {
+                        Spacer(minLength: 0)
+                        Label(teacher, systemImage: "person")
+                    }
+                }
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(activitySecondary)
+                .lineLimit(1)
             }
-            if let location = state.displayedLocation {
-                ClassIslandInfoColumn(label: "教室", value: location, symbol: "mappin.and.ellipse")
-                    .frame(maxWidth: 70, alignment: .leading)
-            }
-            if !state.displayedTimeText.isEmpty {
-                ClassIslandInfoColumn(label: "时间", value: state.displayedTimeText, symbol: "clock")
+            if state.phase == .onClass {
+                ClassIslandProgressView(state: state)
             }
         }
-        .frame(minHeight: 40)
     }
 
-    private var upcomingLesson: some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label("当前", systemImage: "clock").font(.system(size: 12)).foregroundStyle(activitySecondary)
-                Text(state.intervalLabel)
-                    .font(.system(size: 14, weight: .medium)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1, height: 43)
-            HStack(alignment: .top, spacing: 8) {
-                ClassIslandLessonIcon(encodedImage: state.details?.iconPngBase64, size: 24)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(state.details == nil ? "课程" : "下一节").font(.system(size: 11)).foregroundStyle(activitySecondary)
-                    Text(state.displayedLessonName).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
-                    if !state.displayedTimeText.isEmpty {
-                        Text(state.displayedTimeText)
-                            .font(.system(size: 11)).monospacedDigit().foregroundStyle(activitySecondary).lineLimit(1)
-                    }
-                    if state.displayOptions != nil {
-                        if let location = state.displayedLocation {
-                            Label(location, systemImage: "mappin.and.ellipse")
-                                .font(.system(size: 11)).foregroundStyle(activitySecondary).lineLimit(1)
-                        }
-                        if let teacherName = state.displayedTeacherName {
-                            Label(teacherName, systemImage: "person")
-                                .font(.system(size: 11)).foregroundStyle(activitySecondary).lineLimit(1)
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+    @ViewBuilder
+    private var location: some View {
+        if let location = state.displayedLocation {
+            Label(location, systemImage: "mappin.and.ellipse")
+                .font(.system(size: 14, weight: .medium)).foregroundStyle(activitySecondary)
+                .lineLimit(1).minimumScaleFactor(0.85)
         }
     }
 }
 
-private struct ClassIslandInfoColumn: View {
-    let label: String
-    let value: String
-    let symbol: String
+private struct ClassIslandTimer: View {
+    let state: ClassIslandActivityAttributes.ContentState
+    let range: ClosedRange<Date>
+    let compact: Bool
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(label, systemImage: symbol).font(.system(size: 11)).foregroundStyle(activitySecondary)
-            Text(value).font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(state.timerLabel)
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(activitySecondary)
+            ClassIslandTimerDigits(range: range)
+                .font(.system(size: compact ? 19 : 27, weight: .semibold, design: .rounded))
+                .frame(width: compact ? 76 : 110, alignment: .trailing)
         }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct ClassIslandTimerDigits: View {
+    let range: ClosedRange<Date>
+
+    var body: some View {
+        // 系统倒计时会占满提议宽度，由各展示区域限制宽度。
+        Text(timerInterval: range, countsDown: true, showsHours: false)
+            .foregroundStyle(activityAccent).monospacedDigit().multilineTextAlignment(.trailing)
+            .lineLimit(1).minimumScaleFactor(0.75)
     }
 }
 
@@ -447,9 +484,16 @@ private struct ClassIslandLessonIcon: View {
 }
 
 private struct ClassIslandStaleNotice: View {
+    let state: ClassIslandActivityAttributes.ContentState
+
     var body: some View {
-        Label("课程状态可能已变化，请打开 ClassIsland 更新", systemImage: "exclamationmark.triangle.fill")
-            .font(.caption).foregroundStyle(.orange).lineLimit(2)
+        VStack(alignment: .leading, spacing: 4) {
+            if let name = state.subjectName {
+                Text("上次记录 · \(name)").font(.headline).lineLimit(1)
+            }
+            Text("打开 ClassIsland 更新课表")
+                .font(.subheadline).foregroundStyle(activitySecondary)
+        }
     }
 }
 
@@ -466,37 +510,6 @@ private struct ClassIslandProgressView: View {
             }
             .tint(activityAccent)
             .scaleEffect(x: 1, y: 1.5).frame(height: 6)
-        }
-    }
-}
-
-private struct ClassIslandRemainingTimeView: View {
-    let state: ClassIslandActivityAttributes.ContentState
-    var body: some View {
-        if state.showRemainingTime {
-            HStack(spacing: 8) {
-                Image(systemName: "hourglass").foregroundStyle(activityAccent)
-                Text("剩余时间").foregroundStyle(activitySecondary)
-                Spacer(minLength: 8)
-                ClassIslandIslandTimer(state: state, isStale: false)
-            }
-            .font(.system(size: 12, weight: .medium))
-        }
-    }
-}
-
-private struct ClassIslandIslandTimer: View {
-    let state: ClassIslandActivityAttributes.ContentState
-    let isStale: Bool
-    var textAlignment: TextAlignment = .trailing
-    var body: some View {
-        if isStale {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-        } else if state.showRemainingTime, let range = state.progressRange {
-            Text(timerInterval: range, countsDown: true, showsHours: false)
-                .monospacedDigit().multilineTextAlignment(textAlignment).lineLimit(1).minimumScaleFactor(0.75)
-        } else {
-            Text(state.showSubjectName ? state.compactText : state.phase.displayName).font(.caption2).lineLimit(1)
         }
     }
 }
@@ -521,10 +534,28 @@ private extension ClassIslandActivityPhase {
 }
 
 private extension ClassIslandActivityAttributes.ContentState {
-    var showSubjectName: Bool { displayOptions?.showSubjectName ?? true }
-    var showRemainingTime: Bool { displayOptions?.showRemainingTime ?? true }
-    var lessonName: String { details?.lessonName ?? (compactText.isEmpty ? title : compactText) }
-    var displayedLessonName: String { showSubjectName ? lessonName : phase.displayName }
+    var subjectName: String? {
+        guard displayOptions?.showSubjectName != false else { return nil }
+        if phase == .breaking && details == nil { return nil }
+        let name = details?.lessonName ?? (compactText.isEmpty ? title : compactText)
+        return name.isEmpty ? nil : name
+    }
+    var compactName: String? {
+        guard displayOptions?.showSubjectName != false else { return nil }
+        if phase == .breaking && details == nil { return "休" }
+        return compactText.isEmpty ? subjectName : compactText
+    }
+    var accessibleTitle: String {
+        subjectName.map { "\(phase.displayName)，\($0)" } ?? phase.displayName
+    }
+    var timerLabel: String {
+        if phase == .onClass { return "距下课" }
+        if phase == .breaking && details == nil { return "课间剩余" }
+        return "距上课"
+    }
+    var timerRange: ClosedRange<Date>? {
+        displayOptions?.showRemainingTime == false ? nil : progressRange
+    }
     var displayedLocation: String? {
         guard displayOptions?.showLocation != false, let location = details?.location, !location.isEmpty else { return nil }
         return location
@@ -536,12 +567,9 @@ private extension ClassIslandActivityAttributes.ContentState {
     var displayedTimeText: String {
         displayOptions?.showTimeRange == false ? "" : (details?.timeText ?? detail)
     }
-    var hasLessonMetadata: Bool {
-        displayedLocation != nil || displayedTeacherName != nil || !displayedTimeText.isEmpty
-    }
-    var intervalLabel: String {
-        if displayOptions?.showTimeRange != false, let details, !details.intervalTimeText.isEmpty { return details.intervalTimeText }
-        return phase.displayName
+    var intervalLabel: String? {
+        guard displayOptions?.showTimeRange != false, let details, !details.intervalTimeText.isEmpty else { return nil }
+        return details.intervalTimeText
     }
     var progressRange: ClosedRange<Date>? {
         guard let startTime, let endTime, endTime > startTime else { return nil }
@@ -565,10 +593,10 @@ struct ClassIslandLiveActivityPreviews: PreviewProvider {
             ClassIslandLockScreenView(state: fixture(.onClass), isStale: false)
             ClassIslandLockScreenView(state: fixture(.breaking), isStale: false)
             ClassIslandLockScreenView(state: fixture(.onClass), isStale: true)
-            ClassIslandExpandedComponents(components: components, state: fixture(.onClass), isStale: false)
-                .padding(8)
-            ClassIslandExpandedComponents(components: components, state: fixture(.breaking), isStale: true)
-                .padding(8)
+            ClassIslandLockScreenView(state: fixture(.breaking, full: true), isStale: false)
+            let custom = fixture(.onClass, full: true)
+            ClassIslandExpandedComponents(rows: custom.expandedRows, state: custom)
+                .foregroundStyle(.white).padding(8)
         }
         .frame(width: 380).background(Color.black).previewLayout(.sizeThatFits)
     }
@@ -582,13 +610,19 @@ struct ClassIslandLiveActivityPreviews: PreviewProvider {
               targetTime: Date().addingTimeInterval(86400 * 20).timeIntervalSince1970),
         .init(kind: "text", text: "认真学习，按时休息", symbolName: "text.alignleft")
     ]
-    static func fixture(_ phase: ClassIslandActivityPhase) -> ClassIslandActivityAttributes.ContentState {
-        .init(phase: phase, title: "高等数学", subtitle: "", detail: "14:10–14:55", compactText: "数学",
-              startTime: Date().addingTimeInterval(-1800), endTime: Date().addingTimeInterval(900),
-              deepLink: "classisland://app/live-activity",
-              details: .init(lessonName: phase == .onClass ? "高等数学" : "物理", location: "A301",
-                             timeText: phase == .onClass ? "14:10–14:55" : "15:10–15:55",
-                             intervalTimeText: "14:55–15:10", iconPngBase64: nil))
+    static func fixture(_ phase: ClassIslandActivityPhase, full: Bool = false) -> ClassIslandActivityAttributes.ContentState {
+        let onClass = phase == .onClass
+        let name = onClass ? "高等数学" : "物理"
+        let time = onClass ? "14:10–14:55" : "15:10–15:55"
+        return .init(
+            phase: phase, title: name, subtitle: "", detail: time, compactText: onClass ? "高数" : "物",
+            startTime: Date().addingTimeInterval(onClass ? -1800 : -900),
+            endTime: Date().addingTimeInterval(onClass ? 900 : 300),
+            deepLink: "classisland://app/live-activity",
+            details: .init(lessonName: name, location: "A301", timeText: time,
+                           intervalTimeText: onClass ? "" : "14:55–15:10", teacherName: "张老师"),
+            components: full ? components : nil,
+            displayOptions: .init(showTimeRange: full, showLocation: !onClass || full, showTeacherName: full))
     }
 }
 #endif
