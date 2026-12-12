@@ -17,7 +17,6 @@ using ClassIsland.Core.Models.AttachedSettings;
 using ClassIsland.Shared;
 using ClassIsland.Shared.Abstraction.Models;
 using ClassIsland.Shared.Models.Profile;
-using ReactiveUI;
 
 namespace ClassIsland.Core.Controls.LessonsControls;
 
@@ -42,6 +41,7 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
     private bool _extraInfo4ShowSeconds = false;
     private ILessonControlSettings? _settingsSource = new LessonControlAttachedSettings();
     private Subject _displayingSubject = Subject.Fallback;
+    private ClassInfo? _subscribedClassInfo;
     private string _displayingLocation = "";
     private bool _attachedToVisualTree = false;
     private string _detailedInfoText = "";
@@ -172,12 +172,13 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
         this.GetObservable(CurrentTimeLayoutItemProperty).Subscribe(_ => UpdateSubject());
         this.GetObservable(ClassPlanProperty).Subscribe(_ => UpdateSubject());
         this.GetObservable(SubjectsProperty).Subscribe(_ => UpdateSubject());
-        this.GetObservable(ClassInfoProperty).Subscribe(_ =>
+        this.GetObservable(ClassInfoProperty).Subscribe(info =>
         {
-            ClassInfo.ObservableForProperty(x => x.SubjectId)
-                .Subscribe(_ => UpdateSubject());
-            ClassInfo.ObservableForProperty(x => x.EffectiveLocation)
-                .Subscribe(_ => UpdateSubject());
+            if (_attachedToVisualTree)
+            {
+                UpdateClassInfoSubscription(info);
+            }
+            UpdateSubject();
         });
         AttachedToVisualTree += OnAttachedToVisualTree;
         DetachedFromVisualTree += OnDetachedFromVisualTree;
@@ -187,20 +188,36 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attachedToVisualTree = true;
+        UpdateClassInfoSubscription(ClassInfo);
+        UpdateSubject();
         UpdateLiveUpdateSettings();
     }
     
     private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attachedToVisualTree = false;
+        UpdateClassInfoSubscription(null);
         UpdateLiveUpdateSettings();
     }
 
-    ~LessonControlExpanded()
+    private void UpdateClassInfoSubscription(ClassInfo? info)
     {
-        if (LessonsService != null)
+        if (_subscribedClassInfo != null)
         {
-            LessonsService.PostMainTimerTicked -= LessonsServiceOnPostMainTimerTicked;
+            _subscribedClassInfo.PropertyChanged -= ClassInfoOnPropertyChanged;
+        }
+        _subscribedClassInfo = info;
+        if (info != null)
+        {
+            info.PropertyChanged += ClassInfoOnPropertyChanged;
+        }
+    }
+
+    private void ClassInfoOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is null or "" or nameof(ClassInfo.SubjectId) or nameof(ClassInfo.EffectiveLocation))
+        {
+            UpdateSubject();
         }
     }
 
