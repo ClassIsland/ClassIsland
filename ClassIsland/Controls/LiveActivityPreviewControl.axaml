@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ci="http://classisland.tech/schemas/xaml/core"
+             xmlns:fa="using:FluentAvalonia.UI.Controls"
              xmlns:viewModels="using:ClassIsland.ViewModels.SettingsPages"
              x:Class="ClassIsland.Controls.LiveActivityPreviewControl"
              x:DataType="viewModels:LiveActivitySettingsViewModel"
@@ -29,33 +30,36 @@
                                        Foreground="{StaticResource IslandAccent}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" IsVisible="{Binding IsSchedule}"
                               ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-                            <TextBlock Text="{Binding Text}" FontSize="10" FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding SecondaryText}" FontSize="10"
+                            <TextBlock Text="{Binding Text}" FontSize="15" FontWeight="SemiBold" MaxWidth="118"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding SecondaryText}" FontSize="12" IsVisible="{Binding !HasScheduleDetailRow}"
                                        Foreground="{StaticResource IslandSecondary}" TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="{Binding ExtraText}" FontSize="10" MaxWidth="132"
+                            <TextBlock Grid.Column="2" Text="{Binding ExtraText}" FontSize="12" MaxWidth="178"
                                        Foreground="{StaticResource IslandSecondary}" TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" />
                         </Grid>
                         <Grid Grid.Column="1" IsVisible="{Binding IsCountdown}"
                               ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                            <TextBlock Text="{Binding Text}" FontSize="10" MaxWidth="75" TextTrimming="CharacterEllipsis"
+                            <TextBlock Text="{Binding Text}" FontSize="12" MaxWidth="75" TextTrimming="CharacterEllipsis"
                                        Foreground="{StaticResource IslandSecondary}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontSize="12" FontWeight="SemiBold"
+                            <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontSize="13" FontWeight="SemiBold"
                                        Foreground="{StaticResource IslandAccent}" TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" />
                         </Grid>
                         <Grid Grid.Column="1" IsVisible="{Binding !IsSchedule}" IsHitTestVisible="False">
-                            <TextBlock IsVisible="{Binding !IsCountdown}" FontSize="11" TextTrimming="CharacterEllipsis"
+                            <TextBlock IsVisible="{Binding !IsCountdown}" FontSize="12" TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center">
                                 <Run Text="{Binding Text}" />
                                 <Run Text="  " />
-                                <Run Text="{Binding SecondaryText}" FontSize="10"
+                                <Run Text="{Binding SecondaryText}" FontSize="11"
                                      Foreground="{StaticResource IslandSecondary}" />
                             </TextBlock>
                         </Grid>
                     </Grid>
+                    <TextBlock IsVisible="{Binding HasScheduleDetailRow}" Text="{Binding SecondaryText}"
+                               Margin="22 0 0 0" FontSize="12" Foreground="{StaticResource IslandSecondary}"
+                               TextTrimming="CharacterEllipsis" />
                     <ProgressBar IsVisible="{Binding ShowProgress}" Minimum="0" Maximum="100"
                                  Theme="{StaticResource IslandProgressBar}"
                                  Value="{Binding $parent[UserControl].DataContext.PreviewProgressValue}"
@@ -65,69 +69,184 @@
                 </StackPanel>
             </Grid>
         </DataTemplate>
-    </UserControl.Resources>
-    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" MaxWidth="360">
-        <Border Width="360" Background="Black" CornerRadius="40" Padding="16 12 16 8"
-                TextElement.Foreground="White" ClipToBounds="True"
-                AutomationProperties.Name="灵动岛展开态预览">
-            <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="34,*,80" MinHeight="46">
-                    <Image Source="/Assets/LiveActivities/ClassIslandBrand.png" Width="26" Height="26"
-                           VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0 8 0 0" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7"
-                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <ci:FluentIcon Glyph="{ci:FI BookFilled}" Width="22" Height="22" FontSize="22"
-                                       Foreground="{StaticResource IslandAccent}" VerticalAlignment="Center" />
-                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding PreviewTitle}" FontSize="17" FontWeight="SemiBold" />
-                            <TextBlock Text="正在上课" FontSize="12" Foreground="{StaticResource IslandAccent}"
-                                       IsVisible="{Binding PreviewShowPhase}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Text="{Binding PreviewRemainingTime}" FontSize="18" FontWeight="SemiBold"
-                               Foreground="{StaticResource IslandAccent}" Width="72" TextAlignment="Right"
-                               IsVisible="{Binding PreviewShowRemainingTime}" VerticalAlignment="Top" Margin="0 8 0 0" />
-                </Grid>
-                <StackPanel IsVisible="{Binding !PreviewHasCustomLayout}" Spacing="8" Margin="0 0 0 8">
-                    <Grid IsVisible="{Binding PreviewHasMetadata}" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding PreviewLocation, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                <ci:FluentIcon Glyph="{ci:FI LocationRegular}" FontSize="12" Foreground="{StaticResource IslandSecondary}" />
-                                <TextBlock Text="{Binding PreviewLocation}" FontSize="12" Foreground="{StaticResource IslandSecondary}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding PreviewTeacherName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                <ci:FluentIcon Glyph="{ci:FI PersonRegular}" FontSize="12" Foreground="{StaticResource IslandSecondary}" />
-                                <TextBlock Text="{Binding PreviewTeacherName}" FontSize="12" Foreground="{StaticResource IslandSecondary}" />
-                            </StackPanel>
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Text="{Binding PreviewTimeRange}" FontSize="12"
-                                   Foreground="{StaticResource IslandSecondary}" />
-                    </Grid>
-                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding PreviewProgressValue}"
-                                 Theme="{StaticResource IslandProgressBar}"
-                                 Height="6" MinHeight="6" Foreground="{StaticResource IslandAccent}"
-                                 Background="#33FFFFFF" />
-                    <Grid IsVisible="{Binding PreviewShowRemainingTime}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                        <ci:FluentIcon Glyph="{ci:FI HourglassRegular}" FontSize="12" Foreground="{StaticResource IslandAccent}" />
-                        <TextBlock Grid.Column="1" Text="剩余时间" FontSize="12" Foreground="{StaticResource IslandSecondary}" />
-                        <TextBlock Grid.Column="2" Text="{Binding PreviewRemainingTime}" FontSize="12" FontWeight="Medium" />
-                    </Grid>
-                </StackPanel>
-                <ItemsControl IsVisible="{Binding PreviewHasCustomRows}" ItemsSource="{Binding PreviewRows}" Margin="0 0 0 8">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="viewModels:LiveActivityPreviewRow">
-                            <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource PreviewItemTemplate}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><UniformGrid Rows="1" Columns="{Binding Columns}" ColumnSpacing="12" /></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+        <DataTemplate x:Key="Phase" x:DataType="viewModels:LiveActivitySettingsViewModel">
+            <StackPanel Orientation="Horizontal" Spacing="5" Classes="items-valign-center">
+                <Ellipse IsVisible="{Binding PreviewShowProgress}" Width="6" Height="6" Fill="{StaticResource IslandAccent}" />
+                <ci:FluentIcon IsVisible="{Binding !PreviewShowProgress}" Glyph="{Binding PreviewPhaseGlyph}"
+                               Classes="phase" Classes.stale="{Binding PreviewIsStale}" FontSize="14" />
+                <TextBlock Text="{Binding PreviewPhaseText}" Classes="phase" Classes.stale="{Binding PreviewIsStale}"
+                           FontSize="13" FontWeight="SemiBold" />
             </StackPanel>
-        </Border>
-    </Viewbox>
+        </DataTemplate>
+        <DataTemplate x:Key="StaleNotice" x:DataType="viewModels:LiveActivitySettingsViewModel">
+            <StackPanel Spacing="4">
+                <TextBlock IsVisible="{Binding PreviewShowPhase}" FontSize="17" FontWeight="SemiBold">
+                    <Run Text="上次记录 · " /><Run Text="{Binding PreviewTitle}" />
+                </TextBlock>
+                <TextBlock Text="打开 ClassIsland 更新课表" Foreground="{StaticResource IslandSecondary}" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="Location" x:DataType="viewModels:LiveActivitySettingsViewModel">
+            <StackPanel Orientation="Horizontal" Spacing="4" Classes="items-valign-center"
+                        IsVisible="{Binding PreviewLocation, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ci:FluentIcon Glyph="{ci:FI LocationRegular}" FontSize="14" Foreground="{StaticResource IslandSecondary}" />
+                <TextBlock Text="{Binding PreviewLocation}" FontSize="14" Foreground="{StaticResource IslandSecondary}" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="Details" x:DataType="viewModels:LiveActivitySettingsViewModel">
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" TextElement.Foreground="{StaticResource IslandSecondary}"
+                      IsVisible="{Binding PreviewHasDetails}">
+                    <StackPanel Orientation="Horizontal" Classes="items-valign-center" Spacing="4"
+                                IsVisible="{Binding PreviewTimeRange, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <ci:FluentIcon Glyph="{ci:FI ClockRegular}" FontSize="12" />
+                        <TextBlock Text="{Binding PreviewTimeRange}" FontSize="12" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Classes="items-valign-center"
+                                IsVisible="{Binding PreviewTeacherName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <ci:FluentIcon Glyph="{ci:FI PersonRegular}" FontSize="12" />
+                        <TextBlock Text="{Binding PreviewTeacherName}" FontSize="12" />
+                    </StackPanel>
+                </Grid>
+                <ProgressBar IsVisible="{Binding PreviewShowProgress}" Minimum="0" Maximum="100"
+                             Value="{Binding PreviewProgressValue}" Theme="{StaticResource IslandProgressBar}"
+                             Height="6" MinHeight="6" Foreground="{StaticResource IslandAccent}" Background="#33FFFFFF" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="ci|FluentIcon.phase">
+            <Setter Property="Foreground" Value="{StaticResource IslandAccent}" />
+        </Style>
+        <Style Selector="TextBlock.phase">
+            <Setter Property="Foreground" Value="{StaticResource IslandAccent}" />
+        </Style>
+        <Style Selector="ci|FluentIcon.phase.stale">
+            <Setter Property="Foreground" Value="Orange" />
+        </Style>
+        <Style Selector="TextBlock.stale">
+            <Setter Property="Foreground" Value="Orange" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto" Margin="0 12 0 0">
+            <TextBlock Text="实时活动预览" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" AutomationProperties.Name="预览课程状态"
+                      SelectedIndex="{Binding PreviewPhase, Mode=TwoWay, Converter={x:Static ci:EnumToIntConverter.Instance}}">
+                <ComboBoxItem Content="上课中" />
+                <ComboBoxItem Content="课间" />
+                <ComboBoxItem Content="首节课前" />
+                <ComboBoxItem Content="待更新" />
+            </ComboBox>
+        </Grid>
+        <TabControl Classes="compact" Padding="0">
+            <TabItem Header="展开态">
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" MaxWidth="360">
+                    <Border Width="360" Background="Black" CornerRadius="38" Padding="22 12 22 14"
+                            TextElement.Foreground="White" AutomationProperties.Name="灵动岛展开态预览">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="38">
+                                <StackPanel VerticalAlignment="Center">
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Phase}" />
+                                    <TextBlock Text="{Binding PreviewTitle}" IsVisible="{Binding PreviewShowHeaderTitle}"
+                                               FontSize="17" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" IsVisible="{Binding PreviewShowHeaderTimer}">
+                                    <TextBlock Text="{Binding PreviewTimerLabel}" FontSize="12" TextAlignment="Right"
+                                               Foreground="{StaticResource IslandSecondary}" />
+                                    <TextBlock Text="{Binding PreviewRemainingTime}" FontSize="19" FontWeight="SemiBold"
+                                               TextAlignment="Right" Foreground="{StaticResource IslandAccent}" />
+                                </StackPanel>
+                            </Grid>
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StaleNotice}"
+                                            IsVisible="{Binding PreviewIsStale}" />
+                            <StackPanel IsVisible="{Binding !PreviewHasCustomLayout}" Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !PreviewIsStale}">
+                                    <TextBlock Text="{Binding PreviewTitle}" IsVisible="{Binding PreviewShowPhase}"
+                                               FontSize="21" FontWeight="SemiBold" />
+                                    <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource Location}"
+                                                    VerticalAlignment="Center" />
+                                </Grid>
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Details}"
+                                                HorizontalContentAlignment="Stretch" />
+                            </StackPanel>
+                            <ItemsControl IsVisible="{Binding PreviewHasCustomRows}" ItemsSource="{Binding PreviewRows}" Margin="0 0 0 8">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="viewModels:LiveActivityPreviewRow">
+                                        <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource PreviewItemTemplate}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><UniformGrid Rows="1" Columns="{Binding Columns}" ColumnSpacing="12" /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Viewbox>
+            </TabItem>
+            <TabItem Header="锁屏">
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" MaxWidth="360">
+                    <Border Width="360" Background="#0B1217" CornerRadius="24" Padding="16 12"
+                            TextElement.Foreground="White" AutomationProperties.Name="锁屏实时活动预览">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7">
+                                <Image Source="/Assets/LiveActivities/ClassIslandBrand.png" Width="19" Height="19" />
+                                <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource Phase}"
+                                                VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding PreviewInterval}" VerticalAlignment="Center"
+                                           FontSize="12" Foreground="{StaticResource IslandSecondary}" />
+                            </Grid>
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StaleNotice}"
+                                            IsVisible="{Binding PreviewIsStale}" />
+                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !PreviewIsStale}">
+                                <StackPanel VerticalAlignment="Center" Spacing="3">
+                                    <TextBlock Text="{Binding PreviewTitle}" IsVisible="{Binding PreviewShowPhase}"
+                                               FontSize="21" FontWeight="SemiBold" />
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Location}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" IsVisible="{Binding PreviewShowRemainingTime}">
+                                    <TextBlock Text="{Binding PreviewTimerLabel}" FontSize="12" TextAlignment="Right"
+                                               Foreground="{StaticResource IslandSecondary}" />
+                                    <TextBlock Text="{Binding PreviewRemainingTime}" FontSize="27" TextAlignment="Right"
+                                               FontWeight="SemiBold" Foreground="{StaticResource IslandAccent}" />
+                                </StackPanel>
+                            </Grid>
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Details}"
+                                            HorizontalContentAlignment="Stretch" />
+                        </StackPanel>
+                    </Border>
+                </Viewbox>
+            </TabItem>
+            <TabItem Header="紧凑与最小">
+                <WrapPanel Orientation="Horizontal" TextElement.Foreground="White">
+                    <Border Width="226" Height="37" Background="Black" CornerRadius="19" Padding="13 0"
+                            Margin="0 0 12 0" AutomationProperties.Name="灵动岛紧凑态预览">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                            <ci:FluentIcon Glyph="{Binding PreviewPhaseGlyph}" FontSize="16" Classes="phase"
+                                           Classes.stale="{Binding PreviewIsStale}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding PreviewCompactName}" FontSize="12" FontWeight="SemiBold"
+                                       IsVisible="{Binding PreviewShowRemainingTime}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding PreviewRemainingTime}" IsVisible="{Binding PreviewShowRemainingTime}"
+                                       FontSize="13" Foreground="{StaticResource IslandAccent}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding PreviewTrailingText}" IsVisible="{Binding !PreviewShowRemainingTime}"
+                                       FontSize="12" Classes.stale="{Binding PreviewIsStale}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <Border Width="37" Height="37" Background="Black" CornerRadius="19" AutomationProperties.Name="灵动岛最小态预览">
+                        <Grid>
+                            <fa:FAProgressRing Width="28" Height="28" MinWidth="0" MinHeight="0" IsIndeterminate="False"
+                                               Foreground="{StaticResource IslandAccent}" Maximum="100"
+                                               IsVisible="{Binding PreviewShowProgress}" Value="{Binding PreviewProgressValue}" />
+                            <ci:FluentIcon Glyph="{Binding PreviewPhaseGlyph}" FontSize="15" Classes="phase"
+                                           Classes.stale="{Binding PreviewIsStale}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </WrapPanel>
+            </TabItem>
+        </TabControl>
+    </StackPanel>
 </UserControl>

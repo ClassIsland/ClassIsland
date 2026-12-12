@@ -17,10 +17,24 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ClassIsland.ViewModels.SettingsPages;
 
+public enum LiveActivityPreviewPhase
+{
+    OnClass,
+    Breaking,
+    Upcoming,
+    Stale
+}
+
 public partial class LiveActivitySettingsViewModel(
     SettingsService settingsService,
     IWeatherService? weatherService = null) : ObservableObject
 {
+    private static readonly LessonLiveActivityDetails CurrentLesson =
+        new("数学", "A301", "14:10–14:55", "") { TeacherName = "张老师" };
+    private static readonly LessonLiveActivityDetails NextLesson =
+        new("物理", "A302", "15:10–15:55", "") { TeacherName = "张老师" };
+
+    [ObservableProperty] private LiveActivityPreviewPhase _previewPhase;
     private Settings? _subscribedSettings;
 
     [ObservableProperty]
@@ -43,31 +57,72 @@ public partial class LiveActivitySettingsViewModel(
 
     public bool CanAddComponent => Components.Count < LiveActivityComponentSettings.MaximumComponents;
 
-    public string PreviewTitle => SettingsService.Settings.CurrentClassRealtimeNotificationShowSubjectName
-        ? "数学"
-        : "正在上课";
+    private bool IsUpcoming => PreviewPhase is LiveActivityPreviewPhase.Breaking or LiveActivityPreviewPhase.Upcoming;
 
-    public string PreviewRemainingTime => SettingsService.Settings.CurrentClassRealtimeNotificationShowRemainingTime
-        ? "32:18"
-        : string.Empty;
+    private LessonLiveActivityDetails PreviewLesson => IsUpcoming ? NextLesson : CurrentLesson;
 
-    public bool PreviewShowPhase => SettingsService.Settings.CurrentClassRealtimeNotificationShowSubjectName;
+    private LessonLiveActivityDisplayOptions PreviewOptions =>
+        LessonLiveActivitySettingsPolicy.GetDisplayOptions(SettingsService.Settings, IsUpcoming);
 
-    public bool PreviewShowRemainingTime => SettingsService.Settings.CurrentClassRealtimeNotificationShowRemainingTime;
+    public bool PreviewIsStale => PreviewPhase == LiveActivityPreviewPhase.Stale;
 
-    public string PreviewLocation => SettingsService.Settings.CurrentClassRealtimeNotificationShowLocation ? "A301" : "";
+    public string PreviewPhaseText => PreviewPhase switch
+    {
+        LiveActivityPreviewPhase.Breaking => "课间休息",
+        LiveActivityPreviewPhase.Upcoming => "即将上课",
+        LiveActivityPreviewPhase.Stale => "待更新",
+        _ => "正在上课"
+    };
 
-    public string PreviewTeacherName => SettingsService.Settings.CurrentClassRealtimeNotificationShowTeacherName ? "张老师" : "";
+    public string PreviewPhaseGlyph => PreviewPhase switch
+    {
+        LiveActivityPreviewPhase.Breaking => FluentIcons.DrinkCoffeeFilled,
+        LiveActivityPreviewPhase.Upcoming => FluentIcons.ClockRegular,
+        LiveActivityPreviewPhase.Stale => FluentIcons.WarningFilled,
+        _ => FluentIcons.BookFilled
+    };
 
-    public string PreviewTimeRange => SettingsService.Settings.CurrentClassRealtimeNotificationShowTimeRange ? "14:10–14:55" : "";
+    public string PreviewTitle => PreviewShowPhase ? PreviewLesson.LessonName : PreviewPhaseText;
 
-    public bool PreviewHasMetadata => PreviewLocation.Length > 0 || PreviewTeacherName.Length > 0 || PreviewTimeRange.Length > 0;
+    public string PreviewCompactName => PreviewShowPhase ? PreviewLesson.LessonName : "";
 
-    public bool PreviewHasCustomLayout => SettingsService.Settings.IsLiveActivityLayoutCustomized;
+    public string PreviewTrailingText => PreviewIsStale ? PreviewPhaseText : PreviewTitle;
+
+    public string PreviewTimerLabel => IsUpcoming ? "距上课" : "距下课";
+
+    public string PreviewRemainingTime => PreviewShowRemainingTime ? IsUpcoming ? "5:00" : "32:18" : "";
+
+    public bool PreviewShowPhase => PreviewOptions.ShowSubjectName;
+
+    public bool PreviewShowRemainingTime => !PreviewIsStale && PreviewOptions.ShowRemainingTime;
+
+    public bool PreviewShowHeaderTimer => PreviewShowRemainingTime && !PreviewItems.Any(item => item.IsCourseTimer);
+
+    public bool PreviewShowHeaderTitle => PreviewHasCustomLayout && PreviewShowPhase &&
+                                          !PreviewItems.Any(item => item.IsSchedule && item.Text.Length > 0);
+
+    public string PreviewLocation => !PreviewIsStale && PreviewOptions.ShowLocation ? PreviewLesson.Location : "";
+
+    public string PreviewTeacherName => !PreviewIsStale && PreviewOptions.ShowTeacherName ? PreviewLesson.TeacherName : "";
+
+    public string PreviewTimeRange => !PreviewIsStale && PreviewOptions.ShowTimeRange ? PreviewLesson.TimeText : "";
+
+    public string PreviewInterval => PreviewPhase == LiveActivityPreviewPhase.Breaking && PreviewOptions.ShowTimeRange
+        ? "14:55–15:10" : "";
+
+    public bool PreviewHasDetails => PreviewTeacherName.Length > 0 || PreviewTimeRange.Length > 0;
+
+    public bool PreviewHasMetadata => PreviewLocation.Length > 0 || PreviewHasDetails;
+
+    public bool PreviewHasCustomLayout => SettingsService.Settings.IsLiveActivityLayoutCustomized && !PreviewIsStale;
 
     public bool PreviewHasCustomRows => PreviewRows.Count > 0;
 
-    public double PreviewProgressValue => 762.0 / 2700 * 100;
+    public bool PreviewShowProgress => PreviewPhase == LiveActivityPreviewPhase.OnClass;
+
+    public double PreviewProgressValue => IsUpcoming ? 75 : 762.0 / 2700 * 100;
+
+    partial void OnPreviewPhaseChanged(LiveActivityPreviewPhase value) => RefreshPreview();
 
     public void Activate()
     {
@@ -135,48 +190,73 @@ public partial class LiveActivitySettingsViewModel(
 
     private void RefreshPreview()
     {
+        OnPropertyChanged(nameof(PreviewIsStale));
+        OnPropertyChanged(nameof(PreviewPhaseText));
+        OnPropertyChanged(nameof(PreviewPhaseGlyph));
         OnPropertyChanged(nameof(PreviewTitle));
+        OnPropertyChanged(nameof(PreviewCompactName));
+        OnPropertyChanged(nameof(PreviewTrailingText));
+        OnPropertyChanged(nameof(PreviewTimerLabel));
         OnPropertyChanged(nameof(PreviewRemainingTime));
         OnPropertyChanged(nameof(PreviewShowPhase));
         OnPropertyChanged(nameof(PreviewShowRemainingTime));
         OnPropertyChanged(nameof(PreviewLocation));
         OnPropertyChanged(nameof(PreviewTeacherName));
         OnPropertyChanged(nameof(PreviewTimeRange));
+        OnPropertyChanged(nameof(PreviewInterval));
+        OnPropertyChanged(nameof(PreviewHasDetails));
         OnPropertyChanged(nameof(PreviewHasMetadata));
         OnPropertyChanged(nameof(PreviewHasCustomLayout));
+        OnPropertyChanged(nameof(PreviewShowProgress));
+        OnPropertyChanged(nameof(PreviewProgressValue));
         PreviewItems.Clear();
         PreviewRows.Clear();
+        if (PreviewHasCustomLayout)
+        {
+            BuildPreviewRows();
+        }
+        OnPropertyChanged(nameof(PreviewHasCustomRows));
+        OnPropertyChanged(nameof(PreviewShowHeaderTitle));
+        OnPropertyChanged(nameof(PreviewShowHeaderTimer));
+    }
+
+    private void BuildPreviewRows()
+    {
         var settings = SettingsService.Settings;
         var countdownNow = DateTime.Now;
-        var now = countdownNow.Date.AddHours(14).AddMinutes(22).AddSeconds(42);
-        var snapshot = new LessonsLiveActivitySnapshot(
-            TimeState.OnClass, "preview", "上课 · 数学", "", "14:10–14:55", "数",
-            ProgressMax: 2700, Progress: 762, RemainingText: "32:18",
-            StartTime: new DateTimeOffset(now.Date.AddHours(14).AddMinutes(10)),
-            EndTime: new DateTimeOffset(now.Date.AddHours(14).AddMinutes(55)))
+        var now = countdownNow.Date + (IsUpcoming ? new TimeSpan(15, 5, 0) : new TimeSpan(14, 22, 42));
+        var details = PreviewLesson;
+        var phase = PreviewPhase switch
         {
-            ActivityDetails = new LessonLiveActivityDetails("数学", "A301", "14:10–14:55", "")
-            {
-                TeacherName = "张老师"
-            }
+            LiveActivityPreviewPhase.Breaking => TimeState.Breaking,
+            LiveActivityPreviewPhase.Upcoming => TimeState.None,
+            _ => TimeState.OnClass
+        };
+        var snapshot = new LessonsLiveActivitySnapshot(
+            phase, "preview", details.LessonName, "", details.TimeText, "", IsUpcomingLesson: IsUpcoming)
+        {
+            ActivityDetails = details
         };
         var components = LiveActivityComponentSnapshotFactory.Create(
             settings, snapshot, now,
             weatherService?.GetWeatherTextByCode(settings.LastWeatherInfo.Current.Weather) ?? "",
-            new LessonLiveActivityDetails("物理", "A302", "15:10–15:55", ""),
-            LessonLiveActivitySettingsPolicy.GetDisplayOptions(settings, isUpcoming: false));
-        if (components == null)
-        {
-            OnPropertyChanged(nameof(PreviewHasCustomRows));
-            return;
-        }
+            IsUpcoming ? null : NextLesson, PreviewOptions);
 
+        var hasCourseTimer = false;
         var rows = new List<List<LiveActivityPreviewItem>>();
-        foreach (var component in components)
+        foreach (var component in components ?? [])
         {
-            var item = new LiveActivityPreviewItem(component.Kind, component.Text, component.SecondaryText,
-                component.Kind == "separator")
+            var courseTimer = component.Kind == "countdown" && component.TargetTime == null;
+            if (courseTimer && hasCourseTimer)
             {
+                continue;
+            }
+            hasCourseTimer |= courseTimer;
+
+            var item = new LiveActivityPreviewItem(component.Kind, courseTimer ? PreviewTimerLabel : component.Text,
+                component.SecondaryText, component.Kind == "separator")
+            {
+                IsCourseTimer = courseTimer,
                 Glyph = GetPreviewGlyph(component.SymbolName),
                 ExtraText = component.ExtraText,
                 IsSchedule = component.Kind == "schedule",
@@ -203,7 +283,7 @@ public partial class LiveActivitySettingsViewModel(
         var usedHeight = 0;
         foreach (var row in rows)
         {
-            var height = row.Max(x => x.IsSeparator ? 14 : x.IsSchedule ? 18 + (x.ShowProgress ? 7 : 0) : 16);
+            var height = row.Max(x => x.EstimatedHeight);
             var nextHeight = usedHeight + (usedHeight > 0 ? 4 : 0) + height;
             if (nextHeight > 86)
             {
@@ -217,16 +297,15 @@ public partial class LiveActivitySettingsViewModel(
                 PreviewItems.Add(item);
             }
         }
-        OnPropertyChanged(nameof(PreviewHasCustomRows));
     }
 
     private static bool IsFullWidth(LiveActivityPreviewItem item) => item.IsSchedule || item.Label == "text";
 
-    private static string GetCountdownPreview(double? targetTime, DateTime now)
+    private string GetCountdownPreview(double? targetTime, DateTime now)
     {
         if (targetTime == null)
         {
-            return "32:18";
+            return PreviewRemainingTime;
         }
 
         var remaining = DateTimeOffset.FromUnixTimeSeconds((long)targetTime.Value) - new DateTimeOffset(now);
@@ -302,8 +381,13 @@ public sealed record LiveActivityPreviewItem(
     public string ExtraText { get; init; } = "";
     public string ValueText { get; init; } = "";
     public bool IsCountdown { get; init; }
+    public bool IsCourseTimer { get; init; }
     public bool IsSchedule { get; init; }
     public bool ShowProgress { get; init; }
+    public bool HasScheduleDetailRow => IsSchedule && Text.Length > 0 && SecondaryText.Length > 0 && ExtraText.Length > 0;
+    internal int EstimatedHeight => IsSchedule
+        ? 18 + (HasScheduleDetailRow ? 16 : 0) + (ShowProgress ? 7 : 0)
+        : IsSeparator ? 14 : 16;
 }
 
 public sealed record LiveActivityPreviewRow(IReadOnlyList<LiveActivityPreviewItem> Items)

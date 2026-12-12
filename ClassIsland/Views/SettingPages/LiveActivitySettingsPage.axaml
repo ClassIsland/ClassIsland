@@ -29,7 +29,6 @@
                               VerticalAlignment="Top" />
             </Grid>
 
-            <TextBlock Text="上课期间预览" FontSize="16" FontWeight="SemiBold" Margin="0 12 0 4" />
             <appControls:LiveActivityPreviewControl DataContext="{Binding ViewModel}" />
 
             <Grid ColumnDefinitions="*,Auto" Margin="0 16 0 4">
