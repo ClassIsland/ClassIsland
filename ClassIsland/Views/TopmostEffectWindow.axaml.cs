@@ -30,6 +30,17 @@ public partial class TopmostEffectWindow : Window, ITopmostEffectPlayer
 
     public bool IsShowed { get; set; } = false;
 
+    /// <summary>
+    /// 特效窗口当前的层级。窗口句柄尚未创建时先缓存该状态，显示时再应用。
+    /// </summary>
+    private bool _isTopmostLayer = true;
+
+    /// <summary>
+    /// 特效窗口被（重新）置底时触发。置底会把特效窗口排到主界面下方，主界面需要借此重新置底，
+    /// 以使特效保持在主界面上方。
+    /// </summary>
+    public event EventHandler? BottommostApplied;
+
     private ILogger<TopmostEffectWindow> Logger { get; }
 
     public SettingsService SettingsService { get; }
@@ -117,14 +128,45 @@ public partial class TopmostEffectWindow : Window, ITopmostEffectPlayer
         e.Cancel = true;
     }
 
+    /// <summary>
+    /// 将特效窗口设置到与主界面相同的窗口层级。
+    /// </summary>
+    /// <param name="topmost">主界面当前是否置顶</param>
+    public void UpdateWindowLayer(bool topmost)
+    {
+        _isTopmostLayer = topmost;
+        ApplyWindowLayer();
+    }
+
+    private void ApplyWindowLayer()
+    {
+        var features = WindowFeatures.Transparent | WindowFeatures.ToolWindow;
+        Topmost = _isTopmostLayer;
+        if (_isTopmostLayer)
+        {
+            features |= WindowFeatures.Topmost | WindowFeatures.SkipManagement;
+        }
+        else
+        {
+            features |= WindowFeatures.Bottommost;
+        }
+        PlatformServices.WindowPlatformService.SetWindowFeature(this, features, true);
+        if (_isTopmostLayer)
+        {
+            return;
+        }
+        // 置底状态由窗口管理器维护，置底时不能跳过窗口管理器
+        PlatformServices.WindowPlatformService.SetWindowFeature(this, WindowFeatures.SkipManagement, false);
+        BottommostApplied?.Invoke(this, EventArgs.Empty);
+    }
+
     public override void Show()
     {
         ShowActivated = false;
         ShowInTaskbar = false;
-        Topmost = true;
+        Topmost = _isTopmostLayer;
         base.Show();
-        PlatformServices.WindowPlatformService.SetWindowFeature(this, 
-            WindowFeatures.Transparent | WindowFeatures.ToolWindow | WindowFeatures.Topmost | WindowFeatures.SkipManagement, true);
+        ApplyWindowLayer();
     }
 
     private void Control_OnLoaded(object? sender, RoutedEventArgs e)
