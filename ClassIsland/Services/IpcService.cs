@@ -30,52 +30,60 @@ public class IpcService : IIpcService
         JsonRoutedProvider = new JsonIpcDirectRoutedProvider(IpcProvider);
     }
 
-    private async void IpcProviderOnPeerConnected(object? sender, PeerConnectedArgs e)
+    private void IpcProviderOnPeerConnected(object? sender, PeerConnectedArgs e)
     {
-        Logger.LogInformation("对等端 {} 已连接。", e.Peer.PeerName);
-        var jsonPeer = await JsonRoutedProvider.GetAndConnectClientAsync(e.Peer.PeerName);
-        var ipcPeer = new IpcPeer(e.Peer, jsonPeer);
-        lock (ConnectedPeersLock)
-        {
-            ConnectedPeers.Add(ipcPeer);
-        }
-        e.Peer.PeerConnectionBroken += (o, args) =>
+        var peer = e.Peer;
+        var ipcPeer = new IpcPeer(peer, new JsonIpcDirectRoutedClientProxy(peer));
+        // 等待登记期间对等端就可能断开，先订阅并在同一把锁下确认状态。
+        var disconnected = false;
+        peer.PeerConnectionBroken += (_, _) =>
         {
             lock (ConnectedPeersLock)
             {
+                disconnected = true;
                 ConnectedPeers.Remove(ipcPeer);
             }
-            Logger.LogInformation("对等端 {} 已断开。", e.Peer.PeerName);
+            Logger.LogInformation("对等端 {PeerName} 已断开。", peer.PeerName);
         };
-    }
-
-    public async Task BroadcastNotificationAsync(string id)
-    {
-        foreach (var peer in GetConnectedPeersSnapshot())
+        Logger.LogInformation("对等端 {PeerName} 已连接。", peer.PeerName);
+        lock (ConnectedPeersLock)
         {
-            try
+            if (!disconnected)
             {
-                await peer.JsonPeerProxy.NotifyAsync(id);
-            }
-            catch (Exception ex) when (ex is IpcPeerConnectionBrokenException or
-                                       IpcRemoteException { InnerException: IOException or ObjectDisposedException })
-            {
-                Logger.LogWarning(ex, "向对等端 {PeerName} 广播 {NotificationId} 时发生连接错误。", peer.PeerProxy.PeerName, id);
+                ConnectedPeers.Add(ipcPeer);
             }
         }
     }
 
-    public async Task BroadcastNotificationAsync<T>(string id, T obj) where T : class
+    public Task BroadcastNotificationAsync(string id)
+    {
+        return BroadcastCoreAsync(id, client => client.NotifyAsync(id));
+    }
+
+    public Task BroadcastNotificationAsync<T>(string id, T obj) where T : class
+    {
+        return BroadcastCoreAsync(id, client => client.NotifyAsync(id, obj));
+    }
+
+    private async Task BroadcastCoreAsync(string id, Func<JsonIpcDirectRoutedClientProxy, Task> notify)
     {
         foreach (var peer in GetConnectedPeersSnapshot())
         {
             try
             {
-                await peer.JsonPeerProxy.NotifyAsync(id, obj);
+                await notify(peer.JsonPeerProxy);
             }
             catch (Exception ex) when (ex is IpcPeerConnectionBrokenException or
                                        IpcRemoteException { InnerException: IOException or ObjectDisposedException })
             {
+                // 断开事件可能早于订阅。只清理已确认断开的实例，避免误删同名的新连接。
+                if (ex is IpcPeerConnectionBrokenException)
+                {
+                    lock (ConnectedPeersLock)
+                    {
+                        ConnectedPeers.Remove(peer);
+                    }
+                }
                 Logger.LogWarning(ex, "向对等端 {PeerName} 广播 {NotificationId} 时发生连接错误。", peer.PeerProxy.PeerName, id);
             }
         }
