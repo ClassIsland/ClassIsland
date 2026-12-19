@@ -251,6 +251,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
         TaskBarIconService.MoreOptionsMenu = MoreOptionsMenu;
         WindowRuleService.ForegroundWindowChanged += WindowRuleServiceOnForegroundWindowChanged;
         HighFreqTopmostRecheckTimer.Tick += HighFreqTopmostRecheckTimerOnTick;
+        TopmostEffectWindow.BottommostApplied += (_, _) => SetBottom();
         
         this.UseMyWindowExt();
         
@@ -848,6 +849,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
             PlatformServices.WindowPlatformService.SetWindowFeature(this, WindowFeatures.Topmost, false);
             PlatformServices.WindowPlatformService.SetWindowFeature(this, WindowFeatures.Bottommost, false);
             PlatformServices.WindowPlatformService.SetWindowFeature(this, WindowFeatures.SkipManagement, false);
+            UpdateEffectWindowLayer();
             return;
         }
         switch (ViewModel.Settings.WindowLayer)
@@ -871,6 +873,17 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
             PlatformServices.WindowPlatformService.SetWindowFeature(this, WindowFeatures.Bottommost, false);
         }
         PlatformServices.WindowPlatformService.SetWindowFeature(this, WindowFeatures.Topmost, Topmost);
+        UpdateEffectWindowLayer();
+    }
+
+    /// <summary>
+    /// 让提醒强调特效窗口与主界面处于同一窗口层级。
+    /// </summary>
+    private void UpdateEffectWindowLayer()
+    {
+        // 自由窗口模式下主界面不参与置顶/置底管理，此时保持特效窗口置顶
+        var topmost = ViewModel.IsWindowMode || Topmost;
+        TopmostEffectWindow.UpdateWindowLayer(topmost);
     }
 
     private void OldWindowPosUpdateImpl(bool updateEffectWindow)
