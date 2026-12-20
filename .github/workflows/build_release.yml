@@ -220,7 +220,7 @@ jobs:
 
   pack_app:
     runs-on: ${{ matrix.os == 'windows' && 'windows-2022' || 'ubuntu-latest' }}
-    needs: [ sign_1 ]
+    needs: [ build_app, build_launcher, sign_1 ]
     if: ${{ always() && needs.build_app.result == 'success' && needs.build_launcher.result == 'success' }}
     env:
       build_id: app_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
