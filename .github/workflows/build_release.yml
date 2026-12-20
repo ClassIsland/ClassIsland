@@ -50,6 +50,10 @@ jobs:
             package: pkg
             build_type: selfContained
             arch: x64
+          - os: macos
+            package: universal
+            build_type: selfContained
+            arch: universal
     name: Build_AppBase_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
     steps:
       - name: Checkout
@@ -102,6 +106,7 @@ jobs:
             ./out/*.appx
             ./out/*.deb
             ./out/*.pkg
+            ./out/*.dmg
             
   build_launcher:
     runs-on: ${{ matrix.os == 'windows' && 'windows-2022' || 'ubuntu-24.04' }}
@@ -390,7 +395,7 @@ jobs:
       - name: Upload APP to release
         uses: ncipollo/release-action@v1
         with:
-          artifacts: "./out/*.zip,./out/*.appx,./out/*.deb,./out/*.pkg"
+          artifacts: "./out/*.zip,./out/*.appx,./out/*.deb,./out/*.pkg,./out/*.dmg"
           draft: true
           bodyFile: ./out/ChangeLogs.md
           token: ${{ secrets.GITHUB_TOKEN }}

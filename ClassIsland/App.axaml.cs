@@ -144,6 +144,8 @@ public partial class App : AppBase, IAppHost
     "arm"
 #elif PLATFORM_Any
     "any"
+#elif PLATFORM_Universal
+    "universal"
 #else
     #if PublishBuilding
     #error "在发布构建中不应出现未知架构"
