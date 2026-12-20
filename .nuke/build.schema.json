@@ -36,6 +36,8 @@
         "CopyNupkg",
         "GenerateAppZipArchive",
         "GenerateLauncherZipArchive",
+        "GenerateMacOsDmg",
+        "GenerateMacOsZip",
         "GenerateMetadata",
         "GenerateSecrets",
         "InitPluginDevEnv",
