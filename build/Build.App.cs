@@ -168,12 +168,38 @@ partial class Build
 
     AbsolutePath GetMacOsAppBundlePath()
     {
-        var appBundle = AppOutputPath / "ClassIsland.Desktop.app";
-        if (!Directory.Exists(appBundle))
+        var directPath = AppOutputPath / "ClassIsland.Desktop.app";
+        if (Directory.Exists(directPath))
         {
-            throw new InvalidOperationException($"找不到 macOS 应用包：{appBundle}");
+            return directPath;
         }
-        return appBundle;
+
+        var binPath = RootDirectory / "ClassIsland.Desktop" / "bin" / Configuration.ToString();
+        if (!Directory.Exists(binPath))
+        {
+            throw new InvalidOperationException($"找不到 macOS 应用包：{directPath}");
+        }
+
+        var appBundles = Directory.EnumerateDirectories(binPath, "ClassIsland.Desktop.app", SearchOption.AllDirectories)
+            .Where(x =>
+            {
+                var segments = Path.GetRelativePath(binPath, x).Split(Path.DirectorySeparatorChar);
+                return segments.Contains(RuntimeIdentifier) ||
+                       !segments.Any(part => part.StartsWith("osx-", StringComparison.Ordinal));
+            })
+            .OrderByDescending(x => Path.GetRelativePath(binPath, x).Split(Path.DirectorySeparatorChar).Contains(RuntimeIdentifier))
+            .ThenBy(x => x.Length)
+            .ToList();
+        if (appBundles.Count == 0)
+        {
+            throw new InvalidOperationException($"找不到 macOS 应用包，搜索目录：{binPath}");
+        }
+        if (appBundles.Count > 1)
+        {
+            Log.Warning("找到多个 macOS 应用包，使用：{Path}", appBundles[0]);
+        }
+        Log.Information("macOS 应用包路径：{Path}", appBundles[0]);
+        return appBundles[0];
     }
 
     Target PostCleanup => _ => _
