@@ -93,6 +93,7 @@ jobs:
         run: ${{ matrix.os == 'windows' && 'pwsh -ep bypass ./build.ps1 PublishApp' || './build.sh PublishApp' }}
       
       - name: Upload Unsigned APP to artifacts
+        if: ${{ matrix.os != 'macos' }}
         id: upload-unsigned-artifact
         uses: actions/upload-artifact@v4
         with:
@@ -102,8 +103,31 @@ jobs:
             ./out/*.appx
             ./out/*.deb
             ./out/*.pkg
-            ./out/*.dmg
-            
+
+      - name: Upload macOS PKG to artifacts
+        if: ${{ matrix.os == 'macos' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.artifact_name }}
+          path: ./out/*.pkg
+          if-no-files-found: error
+
+      - name: Upload macOS ZIP to artifacts
+        if: ${{ matrix.os == 'macos' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: out_app_macos_${{ matrix.arch }}_${{ matrix.build_type }}_zip
+          path: ./out/*.zip
+          if-no-files-found: error
+
+      - name: Upload macOS DMG to artifacts
+        if: ${{ matrix.os == 'macos' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: out_app_macos_${{ matrix.arch }}_${{ matrix.build_type }}_dmg
+          path: ./out/*.dmg
+          if-no-files-found: error
+
   build_launcher:
     runs-on: ${{ matrix.os == 'windows' && 'windows-2022' || 'ubuntu-24.04' }}
     env:
