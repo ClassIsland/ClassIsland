@@ -22,10 +22,10 @@ env:
 
 jobs:
   build_app:
-    runs-on: ${{ matrix.os == 'linux' &&  'ubuntu-24.04' || ( matrix.os == 'macos' && 'macos-15' || 'windows-2022' ) }}
+    runs-on: ${{ matrix.os == 'linux' && 'ubuntu-24.04' || (matrix.os == 'macos' && 'macos-15' || 'windows-2022') }}
     env:
       build_id: appBase_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
-      artifact_name: out_${{ matrix.package == 'folder' &&  'appBase' || 'app' }}_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
+      artifact_name: out_${{ matrix.package == 'folder' && 'appBase' || 'app' }}_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
       isTestMode: ${{ github.event.inputs.is_test_mode }}
       arch: ${{ matrix.arch }}
     strategy:
@@ -34,13 +34,13 @@ jobs:
         package: ['folder', 'deb']
         arch: ['x64', 'x86', 'arm64']
         os: ['windows', 'linux']
-        exclude: 
+        exclude:
           - os: linux
             arch: x86
           - os: windows
             package: deb
           - os: linux
-            build_type: full  # Linux 上安装 .NET 运行时很不方便，故使用自包含打包。
+            build_type: full
         include:
           - os: macos
             package: pkg
@@ -53,47 +53,46 @@ jobs:
     name: Build_AppBase_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
           submodules: recursive
           ref: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }}
-      
+
       - name: List files
         run: ls
-      
+
       - name: Install .NET Core
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      
+
       - name: Install Macos workload
         if: ${{ matrix.os == 'macos' }}
         run: |
           dotnet workload install macos --version 9.0.300
-        
+
       - name: Add GitHub Package Registry
         run: dotnet nuget add source --username ClassIsland --password ${{ secrets.GITHUB_TOKEN }} --store-password-in-clear-text --name github "https://nuget.pkg.github.com/ClassIsland/index.json"
-        
+
       - uses: little-core-labs/get-git-tag@v3.0.1
         id: tagName
-      
+
       - name: ☢️ Nuke
         env:
           buildType: ${{ matrix.build_type }}
           package: ${{ matrix.package }}
           is_release: ${{ startsWith(github.ref, 'refs/tags/') }}
           test_signing_key: ${{ secrets.TEST_SIGNING_KEY }}
-          ApiSigningKey: ${{ secrets.API_SIGNING_KEY}}
+          ApiSigningKey: ${{ secrets.API_SIGNING_KEY }}
           ApiSigningKeyPs: ${{ secrets.API_SIGNING_KEY_PS }}
           arch: ${{ matrix.arch }}
           osName: ${{ matrix.os }}
-          appVersion: ${{ steps.tagName.outputs.tag }} 
-          buildName: ${{ matrix.package == 'folder' &&  'appBase' || 'app' }}  # 打包版本的构建将在这一步直接产生完整的包体，无需经过分装
+          appVersion: ${{ steps.tagName.outputs.tag }}
+          buildName: ${{ matrix.package == 'folder' && 'appBase' || 'app' }}
         run: ${{ matrix.os == 'windows' && 'pwsh -ep bypass ./build.ps1 PublishApp' || './build.sh PublishApp' }}
-      
+
       - name: Upload Unsigned APP to artifacts
-        if: ${{ matrix.os != 'macos' }}
         id: upload-unsigned-artifact
         uses: actions/upload-artifact@v4
         with:
@@ -103,30 +102,6 @@ jobs:
             ./out/*.appx
             ./out/*.deb
             ./out/*.pkg
-
-      - name: Upload macOS PKG to artifacts
-        if: ${{ matrix.os == 'macos' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.artifact_name }}
-          path: ./out/*.pkg
-          if-no-files-found: error
-
-      - name: Upload macOS ZIP to artifacts
-        if: ${{ matrix.os == 'macos' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: out_app_macos_${{ matrix.arch }}_${{ matrix.build_type }}_zip
-          path: ./out/*.zip
-          if-no-files-found: error
-
-      - name: Upload macOS DMG to artifacts
-        if: ${{ matrix.os == 'macos' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: out_app_macos_${{ matrix.arch }}_${{ matrix.build_type }}_dmg
-          path: ./out/*.dmg
-          if-no-files-found: error
 
   build_launcher:
     runs-on: ${{ matrix.os == 'windows' && 'windows-2022' || 'ubuntu-24.04' }}
@@ -148,7 +123,7 @@ jobs:
     container: ${{ matrix.os == 'linux' && 'ghcr.io/classisland/philia-build-image:main' || '' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
           submodules: recursive
@@ -156,9 +131,9 @@ jobs:
 
       - name: List files
         run: ls
-      
+
       - name: Install .NET Core
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
             8.0.x
@@ -178,8 +153,8 @@ jobs:
           arch: ${{ matrix.arch }}
           osName: ${{ matrix.os }}
           buildName: launcher
-        run: ${{ matrix.os == 'windows' && 'pwsh -ep bypass ./build.ps1 PublishLauncher' || './build.sh PublishLauncher' }} 
-          
+        run: ${{ matrix.os == 'windows' && 'pwsh -ep bypass ./build.ps1 PublishLauncher' || './build.sh PublishLauncher' }}
+
       - name: Upload Unsigned APP to artifacts
         id: upload-unsigned-artifact
         uses: actions/upload-artifact@v4
@@ -187,7 +162,7 @@ jobs:
           name: ${{ env.artifact_name }}
           path: |
             ./out/*.zip
-            
+
   sign_1:
     name: Sign_1
     runs-on: ubuntu-latest
@@ -195,12 +170,12 @@ jobs:
     needs: [ build_app, build_launcher ]
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
           submodules: recursive
           ref: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }}
-          
+
       - name: Get commit hash
         uses: prompt/actions-commit-hash@v3
         id: commit
@@ -222,7 +197,7 @@ jobs:
         with:
           name: sign-bundle
           path: ./ci_tmp/sign_bundle/*
-        
+
       - name: Sign Application
         uses: signpath/github-action-submit-signing-request@v1
         with:
@@ -236,17 +211,17 @@ jobs:
           output-artifact-directory: './out_signed'
           parameters: |
             version: ${{ toJSON(steps.commit.outputs.long) }}
-            
+
       - name: Upload Signed Files to artifacts
         uses: actions/upload-artifact@v4
         with:
           name: signed_artifacts
           path: ./out_signed/*
-            
+
   pack_app:
     runs-on: ${{ matrix.os == 'windows' && 'windows-2022' || 'ubuntu-latest' }}
     needs: [ sign_1 ]
-    if: ${{ always() && success('build_app') && success('build_launcher') }}
+    if: ${{ always() && needs.build_app.result == 'success' && needs.build_launcher.result == 'success' }}
     env:
       build_id: app_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
       artifact_name: out_app_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
@@ -266,16 +241,16 @@ jobs:
           - build_type: full
             package: installer
           - os: linux
-            build_type: full  # Linux 上安装 .NET 运行时很不方便，故使用自包含打包。
+            build_type: full
     name: Pack_App_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
           submodules: recursive
           ref: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }}
-          
+
       - name: Download Artifacts
         uses: actions/download-artifact@v4
         with:
@@ -304,7 +279,6 @@ jobs:
             /O${{ github.workspace }}\out_pack
             /DSourceDir=${{ github.workspace }}\out_pack\pack
             /DArch=${{ matrix.arch }}
-      
 
       - name: Upload Packages and Installer to Artifacts
         uses: actions/upload-artifact@v4
@@ -313,7 +287,7 @@ jobs:
           path: |
             ${{ github.workspace }}/out_pack/*.zip
             ${{ github.workspace }}/out_pack/*.exe
-          
+
   build_nupkg:
     runs-on: windows-2022
     env:
@@ -323,32 +297,32 @@ jobs:
     name: Build Nuget Packages
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
           submodules: recursive
-          ref: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }} 
+          ref: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }}
 
       - name: List files
         run: ls
 
       - name: Install .NET Core
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
       - name: Setup MSBuild.exe
-        uses: microsoft/setup-msbuild@v1.0.2
-        
+        uses: microsoft/setup-msbuild@v2
+
       - name: Build Nuget packages
         env:
           is_release: ${{ startsWith(github.ref, 'refs/tags/') }}
         run: |
           ls
           ./build.ps1 BuildNupkg --isRelease $env:is_release
-      
+
       - name: Upload Nuget packages to GitHub registry
-        if: ${{ github.event_name != 'pull_request' }} 
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           GHPKG_KEY: ${{ secrets.GITHUB_TOKEN }}
           MYGET_ORG_KEY: ${{ secrets.MYGET_ORG_KEY }}
@@ -358,7 +332,6 @@ jobs:
           dotnet nuget push .\out\package\release\*.nupkg -k $env:MYGET_ORG_KEY --source https://www.myget.org/F/classisland/api/v3/index.json --skip-duplicate
 
       - name: Upload Nuget Packages to artifacts
-        if: ${{ !matrix.trim_assets }}
         uses: actions/upload-artifact@v4
         with:
           name: out_nupkgs
@@ -368,7 +341,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       isTestMode: ${{ github.event.inputs.is_test_mode == 'true' }}
-    if: ${{ always() && success('pack_app') && success('build_nupkg') && github.event.inputs.release_tag && github.event_name != 'pull_request' }}
+    if: ${{ always() && needs.pack_app.result == 'success' && needs.build_nupkg.result == 'success' && github.event.inputs.release_tag && github.event_name != 'pull_request' }}
     needs: [ pack_app, build_nupkg ]
     concurrency:
       group: "publish-public"
@@ -376,12 +349,12 @@ jobs:
       name: ${{ github.event.inputs.is_test_mode == 'true' && 'staging' || 'public' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
           submodules: recursive
-          ref: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }} 
-          
+          ref: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }}
+
       - name: Download Artifacts
         uses: actions/download-artifact@v4
         with:
@@ -411,16 +384,16 @@ jobs:
           ./tools/release-gen/init-artifacts.ps1
           ./tools/release-gen/install-pdcc.ps1 linux
           ./pdcc/PhainonDistributionCenter.Client ./phainon.yml Publish ${{ github.event.inputs.primary_version }} ${{ github.event.inputs.release_tag }} ./out
-          
+
       - name: Upload APP to release
         uses: ncipollo/release-action@v1
         with:
-          artifacts: "./out/*.zip,./out/*.appx,./out/*.deb,./out/*.pkg,./out/*.dmg"
+          artifacts: "./out/*.zip,./out/*.appx,./out/*.deb,./out/*.pkg"
           draft: true
           bodyFile: ./out/ChangeLogs.md
           token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }} 
-          
+          tag: ${{ github.event_name != 'workflow_dispatch' && github.ref || github.event.inputs.release_tag }}
+
       - name: Upload Nuget packages to NuGet Gallery
         if: ${{ github.event_name != 'pull_request' && github.event.inputs.is_test_mode != 'true' }}
         shell: pwsh
