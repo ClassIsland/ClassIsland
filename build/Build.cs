@@ -72,16 +72,7 @@ partial class Build : NukeBuild
                 "macos" => "osx",
                 _ => throw new InvalidOperationException($"不支持的平台：{OsName}")
             };
-            if (IsMacOsUniversal)
-            {
-                RuntimeIdentifier = "";
-                RuntimeIdentifiers = "osx-x64;osx-arm64";
-            }
-            else
-            {
-                RuntimeIdentifier = $"{osRid}-{Arch}";
-                RuntimeIdentifiers = "";
-            }
+            RuntimeIdentifier = $"{osRid}-{Arch}";
             PublishArtifactName = $"out_{BuildName}_{OsName}_{Arch}_{BuildType}_{Package}";
             IsSecretFilled = !(string.IsNullOrEmpty(ApiSigningKey) || string.IsNullOrEmpty(ApiSigningKeyPs));
             AppPublishArtifactPath = AppOutputPath / PublishArtifactName + ".zip";
@@ -89,7 +80,6 @@ partial class Build : NukeBuild
             
             Log.Information("AppVersion = {AppVersion}", AppVersion);
             Log.Information("RuntimeIdentifier = {RuntimeIdentifier}", RuntimeIdentifier);
-            Log.Information("RuntimeIdentifiers = {RuntimeIdentifiers}", RuntimeIdentifiers);
             Log.Information("IsSecretFilled = {IsSecretFilled}", IsSecretFilled);
             Log.Information("PublishArtifactName = {PublishArtifactName}", PublishArtifactName);
             Log.Information("AppPublishArtifactPath = {AppPublishArtifactPath}", AppPublishArtifactPath);

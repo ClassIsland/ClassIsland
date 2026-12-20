@@ -50,10 +50,6 @@ jobs:
             package: pkg
             build_type: selfContained
             arch: x64
-          - os: macos
-            package: universal
-            build_type: selfContained
-            arch: universal
     name: Build_AppBase_${{ matrix.os }}_${{ matrix.arch }}_${{ matrix.build_type }}_${{ matrix.package }}
     steps:
       - name: Checkout

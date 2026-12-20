@@ -43,12 +43,6 @@
         <DefineConstants>$(DefineConstants);Platforms_MacOs</DefineConstants>
         <SupportedOSPlatformVersion>10.15</SupportedOSPlatformVersion>
     </PropertyGroup>
-
-    <!-- 生成同时包含 x64 与 arm64 的通用二进制 -->
-    <PropertyGroup Condition="'$(Platforms_MacOs)'=='true' And '$(ClassIsland_MacOSUniversal)'=='true'">
-        <RuntimeIdentifiers>osx-x64;osx-arm64</RuntimeIdentifiers>
-        <UseCurrentRuntimeIdentifier>false</UseCurrentRuntimeIdentifier>
-    </PropertyGroup>
     <PropertyGroup Condition="'$(Platforms_Windows)'=='true' And ('$(Configuration)'=='Release' Or '$(Configuration)'=='Release_MSIX')">
         <OutputType>WinExe</OutputType>
     </PropertyGroup>
