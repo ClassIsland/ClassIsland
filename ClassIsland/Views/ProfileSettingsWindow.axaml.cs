@@ -1469,8 +1469,13 @@ public partial class ProfileSettingsWindow : MyWindow
         (startOverlay.Classes[ViewModel.ClassSwapStartPosition.Index].SubjectId, endOverlay.Classes[ViewModel.ClassSwapEndPosition.Index].SubjectId) = (endOverlay.Classes[ViewModel.ClassSwapEndPosition.Index].SubjectId, startOverlay.Classes[ViewModel.ClassSwapStartPosition.Index].SubjectId);
         if (ViewModel.IsTempSwapMode)
         {
-            startOverlay.Classes[ViewModel.ClassSwapStartPosition.Index].IsChangedClass = true;
-            endOverlay.Classes[ViewModel.ClassSwapEndPosition.Index].IsChangedClass = true;
+            // 新建临时层可能尚未关联源课表，未激活的课表也不会自动更新换课标记。
+            ViewModel.ProfileService.Profile.RefreshTimeLayouts();
+            startOverlay.RefreshIsChangedClass();
+            if (!ReferenceEquals(startOverlay, endOverlay))
+            {
+                endOverlay.RefreshIsChangedClass();
+            }
         }
 
         ScheduleCalendarControl.UpdateSchedule();
