@@ -69,7 +69,16 @@ public abstract class SettingsPageBase : UserControl
     /// </summary>
     protected void RequestRestart()
     {
-        RequestRestartCommand.Execute(null);
+        RequestRestart(true);
+    }
+
+    /// <summary>
+    /// 请求重启应用。
+    /// </summary>
+    /// <param name="showDialog">是否显示阻塞式“需要重启”对话框。</param>
+    protected void RequestRestart(bool showDialog)
+    {
+        RequestRestartCommand.Execute(showDialog);
     }
     
     /// <summary>

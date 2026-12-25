@@ -95,7 +95,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
     private IDisposable? _debugOptionsSubscription;
     private TaskCompletionSource? _navigationOperation;
     private bool _resourcesReleased;
-    
+
     public static readonly FuncValueConverter<object?, double> ControlToWidthConverter = new(x =>
     {
         if (x is Control control)
@@ -123,7 +123,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         InitializeComponent();
         PageNavigationSystemBackButtonPressed += SettingsWindow_OnSystemBackRequested;
         // SplashScreen = new EmptySplashScreen();
-        
+
         // TitleBar.TitleBarHitTestType = FATitleBarHitTestType.Complex;
 
         if (ManagementService.Policy.DisableSettingsEditing)
@@ -195,7 +195,8 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
     {
         var pages = SettingsWindowRegistryService.Registered
             .Where(page => !page.HideDefault && CanNavigate(page))
-            .Where(page => page.Category != SettingsPageCategory.Debug || SettingsService.Settings.IsDebugOptionsEnabled)
+            .Where(page =>
+                page.Category != SettingsPageCategory.Debug || SettingsService.Settings.IsDebugOptionsEnabled)
             .OrderBy(page => page.Category)
             .ToList();
         var pagesByGroup = pages.ToLookup(page => page.GroupId);
@@ -207,7 +208,8 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
             var nodes = new List<SettingsNavigationNode>();
             foreach (var page in category)
             {
-                if (page.GroupId is { } groupId && SettingsWindowRegistryService.Groups.TryGetValue(groupId, out var group))
+                if (page.GroupId is { } groupId &&
+                    SettingsWindowRegistryService.Groups.TryGetValue(groupId, out var group))
                 {
                     if (addedGroups.Add(groupId))
                     {
@@ -233,7 +235,8 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
     {
         return page.Category switch
         {
-            SettingsPageCategory.Internal or SettingsPageCategory.External => !ManagementService.Policy.DisableSettingsEditing,
+            SettingsPageCategory.Internal or SettingsPageCategory.External => !ManagementService.Policy
+                .DisableSettingsEditing,
             SettingsPageCategory.Debug => !ManagementService.Policy.DisableDebugMenu,
             _ => true
         };
@@ -241,7 +244,6 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        
     }
 
     protected async override void OnLoaded(RoutedEventArgs e)
@@ -251,6 +253,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         {
             return;
         }
+
         ViewModel.IsRendered = true;
         if (SettingsPageHost.CurrentPage == null)
         {
@@ -282,8 +285,9 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
                 return;
             }
 
-            ViewModel.EchoCaveTextsAll = [..sayings.Split(Environment.NewLine)];
+            ViewModel.EchoCaveTextsAll = [.. sayings.Split(Environment.NewLine)];
         }
+
         if (ViewModel.EchoCaveTexts.Count <= 0)
         {
             var collection = ViewModel.EchoCaveTextsAll.ToList();
@@ -295,6 +299,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
                 collection.RemoveAt(randomIndex);
             }
         }
+
         //Console.WriteLine(ViewModel.SayingsCollection.Count);
         if (ViewModel.EchoCaveTexts.Count > 0)
         {
@@ -317,7 +322,9 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
 
         ViewModel.PageTitle = page is SettingsNavigationPage directory
             ? directory.UpdateSections(_navigationSections)
-            : info is { HidePageTitle: false } ? info.Name : null;
+            : info is { HidePageTitle: false }
+                ? info.Name
+                : null;
     }
 
     private async Task CoreNavigate(SettingsPageInfo? info, Uri? uri = null, bool preserveDirectoryHistory = false)
@@ -345,12 +352,15 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
 
         if (Equals(info, ViewModel.SelectedPageInfo) &&
             (!isDirectory || SettingsPageHost.CurrentPage is SettingsContentPage
-                { SettingsPage: SettingsNavigationPage directory } && directory.GroupId == groupId))
+            {
+                SettingsPage: SettingsNavigationPage directory
+            } && directory.GroupId == groupId))
         {
             if (UseNavigationDirectoryByDefault)
             {
                 TrimNavigationHistory(keepHistory, isRoot);
             }
+
             return;
         }
 
@@ -446,8 +456,8 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         }
 
         if (FindPageInfo(SettingsNavigationPage.PageId) is not { } directoryInfo ||
-            GetPageFromObject(new DirectoryNavigationData(directoryInfo, null, null, false)) is not SettingsPageBase page ||
-            !await NavigatePageAsync(new SettingsContentPage(page), back: false, animate: false))
+            GetPageFromObject(new DirectoryNavigationData(directoryInfo, null, null, false)) 
+                is not SettingsPageBase page || !await NavigatePageAsync(new SettingsContentPage(page), false, false))
         {
             return false;
         }
@@ -456,6 +466,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         {
             TrimNavigationHistory(keepHistory: false, isRoot: true);
         }
+
         return true;
     }
 
@@ -470,7 +481,9 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         }
 
         var stack = SettingsPageHost.NavigationStack;
-        var firstToRemove = UseNavigationDirectoryByDefault && !isRoot && IsNavigationRoot(stack.FirstOrDefault()) ? 1 : 0;
+        var firstToRemove = UseNavigationDirectoryByDefault && !isRoot && IsNavigationRoot(stack.FirstOrDefault())
+            ? 1
+            : 0;
         foreach (var page in stack.Skip(firstToRemove).SkipLast(1).ToArray())
         {
             SettingsPageHost.RemovePage(page);
@@ -491,7 +504,8 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
             }
             else
             {
-                await SettingsPageHost.PushAsync(destination, previous != null && animate ? SettingsPageHost.PageTransition : null);
+                await SettingsPageHost.PushAsync(destination,
+                    previous != null && animate ? SettingsPageHost.PageTransition : null);
             }
 
             return ReferenceEquals(SettingsPageHost.CurrentPage, destination);
@@ -553,8 +567,13 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         public void Unmount() => _host.Child = null;
     }
 
-    private sealed class DirectoryNavigationData(SettingsPageInfo info, string? groupId, Uri? uri, bool keepHistory,
-        object? transaction = null, object? span = null)
+    private sealed class DirectoryNavigationData(
+        SettingsPageInfo info,
+        string? groupId,
+        Uri? uri,
+        bool keepHistory,
+        object? transaction = null,
+        object? span = null)
         : SettingsWindowNavigationData(true, uri != null, uri, keepHistory, transaction, span, info)
     {
         public string? GroupId { get; } = groupId;
@@ -573,6 +592,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
             cached = true;
             return page;
         }
+
         var pageNew = IAppHost.Host?.Services.GetKeyedService<SettingsPageBase>(id);
         if (id != SettingsNavigationPage.PageId && SettingsService.Settings.SettingsPagesCachePolicy >= 1)
         {
@@ -583,6 +603,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         {
             pageNew.Tag = id;
         }
+
         return pageNew;
     }
 
@@ -662,7 +683,9 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
     {
         ShowRestartDialog();
     }
+
     bool IsShowingRestartDialog = false;
+
     private async void ShowRestartDialog()
     {
         if (!IsShowingRestartDialog)
@@ -686,7 +709,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
     private void CommandBindingRestartApp_OnExecuted(object sender, ExecutedRoutedEventArgs e)
     {
         ViewModel.IsRequestedRestart = true;
-        ShowRestartDialog();
+        if (e.Parameter is not false) ShowRestartDialog();
     }
 
     private void PopupButtonBase_OnClick(object sender, RoutedEventArgs e)
@@ -737,7 +760,9 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
             var r = await new FATaskDialog()
             {
                 Header = "导出诊断信息",
-                Content = "您正在导出应用的诊断数据。导出的诊断数据将包含应用 30 天内产生的日志、系统及环境信息、应用设置、当前加载的档案、所使用的插件（如有）和集控设置（如有），可能包含敏感信息，请在导出后注意检查。",
+                Content =
+                    "您正在导出应用的诊断数据。导出的诊断数据将包含应用 30 天内产生的日志、系统及环境信息、应用设置、当前加载的档案、" +
+                    "所使用的插件（如有）和集控设置（如有），可能包含敏感信息，请在导出后注意检查。",
                 XamlRoot = this,
                 Buttons =
                 {
@@ -783,6 +808,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
                 outputStream.SetLength(0);
                 outputStream.Position = 0;
             }
+
             await DiagnosticService.ExportDiagnosticData(outputStream);
             this.ShowSuccessToast($"已导出诊断信息到 {file}。");
         }
@@ -867,6 +893,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
 
             PlatformServices.DesktopService.IsUrlSchemeRegistered = true;
         }
+
         PopupHelper.DisableAllPopups();
         var file = await PlatformServices.FilePickerService.SaveFilePickerAsync(new FilePickerSaveOptions()
         {
@@ -874,7 +901,8 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
             SuggestedStartLocation =
                 await TopLevel.GetTopLevel(this)!.StorageProvider.TryGetFolderFromPathAsync(
                     Environment.GetFolderPath(Environment.SpecialFolder.Desktop)),
-            FileTypeChoices = [
+            FileTypeChoices =
+            [
                 new FilePickerFileType("快捷方式")
                 {
                     Patterns = ["*.url"]
@@ -898,6 +926,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
                 outputStream.SetLength(0);
                 outputStream.Position = 0;
             }
+
             await ShortcutHelpers.CreateClassSwapShortcutAsync(outputStream);
             this.ShowSuccessToast($"已创建快捷换课图标到 {file}。");
         }
@@ -905,7 +934,6 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         {
             this.ShowErrorToast("无法创建快捷换课图标", exception);
         }
-        
     }
 
     private async void MenuItemRestartToRecovery_OnClick(object sender, RoutedEventArgs e)
@@ -914,6 +942,7 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         {
             return;
         }
+
         AppBase.Current.Restart(["-m", "-r"]);
     }
 
@@ -977,7 +1006,8 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         }
     }
 
-    private void NavigationView_OnBackRequested(object? sender, FANavigationViewBackRequestedEventArgs e) => TryGoBack();
+    private void NavigationView_OnBackRequested(object? sender, FANavigationViewBackRequestedEventArgs e) =>
+        TryGoBack();
 
     private void TogglePaneButton_OnClick(object? sender, RoutedEventArgs e)
     {
@@ -991,7 +1021,8 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
 
     private void MenuItemOpenManagementSettingsPage_OnClick(object? sender, RoutedEventArgs e)
     {
-        IAppHost.GetService<IUriNavigationService>().NavigateWrapped(new Uri("classisland://app/settings/management?ci_keepHistory=true"));
+        IAppHost.GetService<IUriNavigationService>()
+            .NavigateWrapped(new Uri("classisland://app/settings/management?ci_keepHistory=true"));
     }
 
     private void MenuItemJoinManagement_OnClick(object? sender, RoutedEventArgs e)
@@ -1060,10 +1091,11 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
         else if (NavigationView.MenuItems.Contains(item))
         {
             NavigationView.SelectedItem = item;
-        } else if (NavigationView.MenuItems
-                   .OfType<FANavigationViewItem>()
-                   .FirstOrDefault(x => x.MenuItems.Contains(item))
-                   is {} parent)
+        }
+        else if (NavigationView.MenuItems
+                     .OfType<FANavigationViewItem>()
+                     .FirstOrDefault(x => x.MenuItems.Contains(item))
+                 is { } parent)
         {
             parent.IsChildSelected = true;
             var isFirstNavigated = _isFirstNavigated;
@@ -1079,19 +1111,20 @@ public partial class SettingsWindowNew : ViewBase, IFANavigationPageFactory
                 {
                     parent.IsExpanded = true;
                 }
+
                 NavigationView.SelectedItem = item;
             });
         }
-        
-        foreach (var i in ViewModel.FlattenNavigationItemsCache.Where(x => !Equals(x.Tag, info)))
+
+        foreach (var i in ViewModel.FlattenNavigationItemsCache.Where
+                     (x => !Equals(x.Tag, info)))
         {
             i.IsSelected = false;
         }
     }
 
     private void Control_OnLoaded(object? sender, RoutedEventArgs e)
-    {   
-        
+    {
     }
 
     private void ViewBase_OnClosed(object? sender, RoutedEventArgs e)
