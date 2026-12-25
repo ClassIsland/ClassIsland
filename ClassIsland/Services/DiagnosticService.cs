@@ -99,10 +99,11 @@ public class DiagnosticService(SettingsService settingsService, FileFolderServic
         var seconds = _startupStopwatch.Elapsed.TotalSeconds;
         StartupDurationMs = _startupStopwatch.ElapsedMilliseconds;
 
-        var sec = Math.Floor(seconds / 2) * 2;
+        var sec = Math.Floor(seconds / 2) * 2; // 2s为一个区间，若超过30s，则固定为[30,32)
         var t1 = Math.Min(30, sec);
-        var text = $"[{t1}, {t1 + 2})";
-        App.GetService<ILogger<DiagnosticService>>().LogInformation("启动共花费 {}ms, {}", StartupDurationMs, text);
+        var startUpBucket = $"[{t1}, {t1 + 2})";
+        App.GetService<ILogger<DiagnosticService>>().LogInformation("启动共花费 {StartupDurationMs}ms, 区间:{startUpBucket}",
+            StartupDurationMs, startUpBucket);
     }
 
     /// <summary>
