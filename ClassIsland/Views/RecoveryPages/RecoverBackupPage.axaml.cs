@@ -10,7 +10,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -60,40 +59,8 @@ public partial class RecoverBackupPage : UserControl
         }
     }
 
-    private async Task RecoverBackupAsync(string backupPath)
-    {
-        if (ViewModel.RecoverMode == 1)
-        {
-            if (File.Exists(Path.Combine(CommonDirectories.AppRootFolderPath, "Settings.json")))
-            {
-                File.Delete(Path.Combine(CommonDirectories.AppRootFolderPath, "Settings.json"));
-            }
-            if (File.Exists(Path.Combine(CommonDirectories.AppRootFolderPath, "Settings.json.bak")))
-            {
-                File.Delete(Path.Combine(CommonDirectories.AppRootFolderPath, "Settings.json.bak"));
-            }
-            if (Directory.Exists(CommonDirectories.AppConfigPath))
-            {
-                Directory.Delete(CommonDirectories.AppConfigPath, true);
-            }
-            if (Directory.Exists(Path.Combine(CommonDirectories.AppRootFolderPath, "Profiles")))
-            {
-                Directory.Delete(Path.Combine(CommonDirectories.AppRootFolderPath, "Profiles"), true);
-            }
-        }
-
-        await Task.Run(() =>
-        {
-            if (Path.GetExtension(backupPath) == ".zip")
-            {
-                ZipFile.ExtractToDirectory(backupPath, CommonDirectories.AppRootFolderPath, true);
-            }
-            if (Directory.Exists(backupPath))
-            {
-                FileFolderService.CopyFolder(backupPath, CommonDirectories.AppRootFolderPath, true);
-            }
-        });
-    }
+    private static Task RecoverBackupAsync(string backupPath, int recoverMode) =>
+        Task.Run(() => BackupRestoreService.Restore(backupPath, CommonDirectories.AppRootFolderPath, recoverMode));
 
     private async void ButtonRecover_OnClick(object sender, RoutedEventArgs e)
     {
@@ -115,13 +82,16 @@ public partial class RecoverBackupPage : UserControl
         try
         {
             ViewModel.IsWorking = true;
-            await RecoverBackupAsync(backupPath);
-            ViewModel.IsWorking = false;
+            await RecoverBackupAsync(backupPath, ViewModel.RecoverMode);
             this.ShowSuccessToast($"操作成功完成。");
         }
         catch (Exception exception)
         {
             this.ShowErrorToast("无法恢复备份", exception);
+        }
+        finally
+        {
+            ViewModel.IsWorking = false;
         }
     }
 
