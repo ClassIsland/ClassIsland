@@ -11,6 +11,8 @@ public static class BackupRestoreService
 {
     private static readonly string[] RestorableEntries = ["Settings.json", "Config", "Profiles"];
     private static readonly string[] ReplacedEntries = ["Settings.json", "Settings.json.bak", "Config", "Profiles"];
+    private const string IncrementalConflictMessage =
+        "增量恢复遇到同名路径冲突：备份中的某一项是文件，而当前数据中的对应路径是目录，或相反。为避免删除当前独有的数据，恢复已取消，当前数据未作改动。请整理该路径或改用完整恢复。";
 
     /// <summary>
     /// 恢复备份。recoverMode 为 0 时增量恢复，为 1 时完整恢复。
@@ -114,7 +116,12 @@ public static class BackupRestoreService
     {
         if (File.Exists(source))
         {
-            if (!ExistsAny(destination))
+            if (Directory.Exists(destination))
+            {
+                throw new InvalidDataException(IncrementalConflictMessage);
+            }
+
+            if (!File.Exists(destination))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 File.Copy(source, destination);
@@ -122,9 +129,14 @@ public static class BackupRestoreService
             return;
         }
 
-        if (!Directory.Exists(source) || File.Exists(destination))
+        if (!Directory.Exists(source))
         {
             return;
+        }
+
+        if (File.Exists(destination))
+        {
+            throw new InvalidDataException(IncrementalConflictMessage);
         }
 
         Directory.CreateDirectory(destination);
