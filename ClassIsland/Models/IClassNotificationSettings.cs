@@ -10,6 +10,7 @@ public interface IClassNotificationSettings : INotifyPropertyChanged
     bool ShowClassTime { get; set; }
     bool ShowTeacherName { get; set; }
     bool ShowLocation { get; set; }
+    bool EnableClassInfoSpeech { get; set; }
     string ClassOnPreparingText { get; set; }
     string OutdoorClassOnPreparingText { get; set; }
 

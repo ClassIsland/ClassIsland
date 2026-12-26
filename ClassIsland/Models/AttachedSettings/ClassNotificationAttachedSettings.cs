@@ -21,6 +21,7 @@ public class ClassNotificationAttachedSettings : ObservableRecipient, IAttachedS
     private bool _showClassTime = true;
     private bool _showTeacherName = false;
     private bool _showLocation = false;
+    private bool _enableClassInfoSpeech = false;
 
     public bool IsClassOnNotificationEnabled
     {
@@ -183,6 +184,17 @@ public class ClassNotificationAttachedSettings : ObservableRecipient, IAttachedS
         {
             if (value == _showLocation) return;
             _showLocation = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool EnableClassInfoSpeech
+    {
+        get => _enableClassInfoSpeech;
+        set
+        {
+            if (value == _enableClassInfoSpeech) return;
+            _enableClassInfoSpeech = value;
             OnPropertyChanged();
         }
     }

@@ -17,6 +17,7 @@ public class ClassNotificationSettings : ObservableRecipient, IClassNotification
     private bool _showTeacherName = false;
     private bool _showClassTime = true;
     private bool _showLocation = false;
+    private bool _enableClassInfoSpeech = false;
     private string _classOnPreparingMaskText = "即将上课";
     private string _outdoorClassOnPreparingMaskText = "即将上课";
     private string _classOnMaskText = "上课";
@@ -217,6 +218,17 @@ public class ClassNotificationSettings : ObservableRecipient, IClassNotification
         {
             if (value == _showLocation) return;
             _showLocation = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool EnableClassInfoSpeech
+    {
+        get => _enableClassInfoSpeech;
+        set
+        {
+            if (value == _enableClassInfoSpeech) return;
+            _enableClassInfoSpeech = value;
             OnPropertyChanged();
         }
     }

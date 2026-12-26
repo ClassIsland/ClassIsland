@@ -119,8 +119,10 @@
                     </controls1:Field>
                 </StackPanel>
             </TabItem>
-            <TabItem Header="显示">
+            <TabItem Header="信息">
                 <StackPanel Spacing="4">
+                    <CheckBox Content="启用课程信息语音"
+                              IsChecked="{Binding Settings.EnableClassInfoSpeech, Mode=TwoWay}"/>
                     <CheckBox Content="显示课程起止时间"
                               IsChecked="{Binding Settings.ShowClassTime, Mode=TwoWay}"/>
                     <CheckBox Content="显示教师名"

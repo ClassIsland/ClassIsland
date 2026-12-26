@@ -51,6 +51,10 @@ public class ClassNotificationProvider : NotificationProviderBase<ClassNotificat
     {
         var subject = LessonsService.NextClassSubject;
         var parts = new List<string> { $"下节课是：{subject.Name}" };
+        
+        if (!settingsSource.EnableClassInfoSpeech)
+            return $"{string.Join("，", parts)}。";
+        
         if (settingsSource.ShowTeacherName)
         {
             var teacher = FormatTeacher(subject);
@@ -65,6 +69,7 @@ public class ClassNotificationProvider : NotificationProviderBase<ClassNotificat
         var location = GetNextClassLocation();
         if (settingsSource.ShowLocation && !string.IsNullOrWhiteSpace(location))
             parts.Add($"上课地点为{location}");
+        
         return $"{string.Join("，", parts)}。";
     }
 
