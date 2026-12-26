@@ -36,10 +36,10 @@ public partial class LicensePage : UserControl
 
     private void ButtonShowPrivacyLicense_OnClick(object? sender, RoutedEventArgs e)
     {
-        var mdReader = new DocumentReaderWindow()
+        _ = new DocumentReaderView()
         {
             Source = new Uri("avares://ClassIsland/Assets/Documents/Privacy_.md"),
-            Title = "隐私政策"
-        }.ShowDialog((TopLevel.GetTopLevel(this) as Window)!);
+            Header = "ClassIsland 隐私政策"
+        }.ShowModal((TopLevel.GetTopLevel(this) as Window)!);
     }
 }

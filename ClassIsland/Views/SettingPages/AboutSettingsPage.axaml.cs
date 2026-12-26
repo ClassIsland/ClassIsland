@@ -153,11 +153,11 @@ public partial class AboutSettingsPage : SettingsPageBase
 
     private void ButtonPrivacy_OnClick(object sender, RoutedEventArgs e)
     {
-        new DocumentReaderWindow()
+        _ = new DocumentReaderView()
         {
             Source = new Uri("avares://ClassIsland/Assets/Documents/Privacy_.md"),
-            Title = "ClassIsland 隐私政策"
-        }.ShowDialog((TopLevel.GetTopLevel(this) as Window)!);
+            Header = "ClassIsland 隐私政策"
+        }.ShowModal((TopLevel.GetTopLevel(this) as Window)!);
     }
 
     private async void Sayings_OnMouseLeftButtonDown(object sender, RoutedEventArgs e)
