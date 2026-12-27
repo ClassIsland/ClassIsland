@@ -257,9 +257,9 @@ public partial class EditableComponentsListBox : ListBox
 
         var x = left.HasValue && right.HasValue ? (left.Value + right.Value) / 2 : left ?? right ?? 0;
         const double inset = 3;
-        Canvas.SetLeft(indicator, Math.Clamp(x - indicator.Width / 2, 0, Math.Max(0, canvas.Bounds.Width - indicator.Width)));
+        Canvas.SetLeft(indicator, Math.Clamp(x - (indicator.Width / 2), 0, Math.Max(0, canvas.Bounds.Width - indicator.Width)));
         Canvas.SetTop(indicator, inset);
-        indicator.Height = Math.Max(0, canvas.Bounds.Height - inset * 2);
+        indicator.Height = Math.Max(0, canvas.Bounds.Height - (inset * 2));
         indicator.IsVisible = indicator.Height > 0 && canvas.Bounds.Width >= indicator.Width;
     }
 
