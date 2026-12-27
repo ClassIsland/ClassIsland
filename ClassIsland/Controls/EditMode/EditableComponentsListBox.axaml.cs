@@ -22,6 +22,8 @@ namespace ClassIsland.Controls.EditMode;
 [PseudoClasses(":dragging")]
 public partial class EditableComponentsListBox : ListBox
 {
+    private Border? _insertionIndicator;
+
     public IReadOnlyList<ComponentInfo> ContainerComponents { get; } =
         ComponentRegistryService.Registered.Where(x => x.IsComponentContainer).ToList();
 
@@ -230,6 +232,45 @@ public partial class EditableComponentsListBox : ListBox
         });
     }
 
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        _insertionIndicator = e.NameScope.Find<Border>("PART_InsertionIndicator");
+    }
+
+    internal void ShowInsertionIndicator(int insertIndex)
+    {
+        if (_insertionIndicator is not { Parent: Canvas canvas } indicator)
+        {
+            return;
+        }
+
+        var before = insertIndex > 0 ? ContainerFromIndex(insertIndex - 1) : null;
+        var after = insertIndex < ItemCount ? ContainerFromIndex(insertIndex) : null;
+        var left = before?.TranslatePoint(new Point(before.Bounds.Width, 0), canvas)?.X;
+        var right = after?.TranslatePoint(default, canvas)?.X;
+        if (left is null && right is null && ItemCount != 0)
+        {
+            HideInsertionIndicator();
+            return;
+        }
+
+        var x = left.HasValue && right.HasValue ? (left.Value + right.Value) / 2 : left ?? right ?? 0;
+        const double inset = 3;
+        Canvas.SetLeft(indicator, Math.Clamp(x - indicator.Width / 2, 0, Math.Max(0, canvas.Bounds.Width - indicator.Width)));
+        Canvas.SetTop(indicator, inset);
+        indicator.Height = Math.Max(0, canvas.Bounds.Height - inset * 2);
+        indicator.IsVisible = indicator.Height > 0 && canvas.Bounds.Width >= indicator.Width;
+    }
+
+    internal void HideInsertionIndicator()
+    {
+        if (_insertionIndicator is not null)
+        {
+            _insertionIndicator.IsVisible = false;
+        }
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         ManagedDragDropService.Instance.DragStarted += InstanceOnDragStarted;
@@ -259,5 +300,9 @@ public partial class EditableComponentsListBox : ListBox
     {
         IsDragging = isDragging;
         PseudoClasses.Set(":dragging", isDragging);
+        if (!isDragging)
+        {
+            HideInsertionIndicator();
+        }
     }
 }

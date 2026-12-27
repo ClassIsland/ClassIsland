@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Avalonia.Xaml.Interactions.DragAndDrop;
 using ClassIsland.Core.Abstractions.Services;
@@ -147,6 +148,34 @@ public class EditableComponentsListBoxDropHandler : DropHandlerBase
 
     }
     
+    public override void Over(object? sender, DragEventArgs e, object? sourceContext, object? targetContext)
+    {
+        base.Over(sender, e, sourceContext, targetContext);
+        if (sender is not EditableComponentsListBox listBox)
+        {
+            return;
+        }
+
+        if (e.DragEffects == DragDropEffects.None || listBox.ItemsSource is not IList<ComponentSettings> targetList)
+        {
+            listBox.HideInsertionIndicator();
+            return;
+        }
+
+        // Use the same insertion slot as the drop, before any same-list index adjustment.
+        var (targetIndex, foundTargetIndex) = GetTargetIndex(listBox, e, targetList, null);
+        listBox.ShowInsertionIndicator(foundTargetIndex ? targetIndex + 1 : targetList.Count);
+    }
+
+    public override void Cancel(object? sender, RoutedEventArgs e)
+    {
+        base.Cancel(sender, e);
+        if (sender is EditableComponentsListBox listBox)
+        {
+            listBox.HideInsertionIndicator();
+        }
+    }
+
     public override bool Validate(object? sender, DragEventArgs e, object? sourceContext, object? targetContext, object? state)
     {
         if (e.Handled)
