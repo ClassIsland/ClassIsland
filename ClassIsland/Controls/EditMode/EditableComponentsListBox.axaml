@@ -50,15 +50,23 @@
             <ControlTemplate TargetType="controls1:EditableComponentsListBox"
                              x:CompileBindings="True">
                 <Border x:Name="HighlightBorder">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
-                        <Button Height="32"
-                                x:Name="ButtonAddComponent"
-                                IsVisible="{Binding $self.(ci:MainWindowStylesAssist.MainWindowInEditMode)}"
-                                Command="{Binding $parent[controls1:EditableComponentsListBox].InvokeRequestAddComponentCommand}"
-                                Content="{ci:FluentIcon &#xE00D;, FontSize=20}">
-                        </Button>
-                    </StackPanel>
+                    <Panel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                            <Button Height="32"
+                                    x:Name="ButtonAddComponent"
+                                    IsVisible="{Binding $self.(ci:MainWindowStylesAssist.MainWindowInEditMode)}"
+                                    Command="{Binding $parent[controls1:EditableComponentsListBox].InvokeRequestAddComponentCommand}"
+                                    Content="{ci:FluentIcon &#xE00D;, FontSize=20}">
+                            </Button>
+                        </StackPanel>
+                        <Canvas IsHitTestVisible="False">
+                            <Border x:Name="PART_InsertionIndicator"
+                                    Width="3" CornerRadius="1.5"
+                                    Background="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                    IsVisible="False" />
+                        </Canvas>
+                    </Panel>
                 </Border>
             </ControlTemplate>
         </Setter>
