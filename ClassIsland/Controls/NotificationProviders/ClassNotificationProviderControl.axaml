@@ -64,15 +64,15 @@
         </StackPanel>
 
         <!-- 下课提醒 -->
-        <Grid x:Key="ClassOffOverlay" ColumnDefinitions="*,*">
+        <UniformGrid x:Key="ClassOffOverlay" Rows="1" Columns="2">
             <!-- 课间时间 -->
-            <TextBlock Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12 0">
+            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12 0">
                 <Run Text="本节" Classes="l-instructive"/><Run Text="{Binding LessonsService.CurrentTimeLayoutItem.BreakNameText, Mode=OneWay}"/><Run Text="长" Classes="l-instructive"/>
                 <Run Text="{Binding NextTimeLayoutDurationHumanized, Mode=OneWay}" FontWeight="Bold"/>
             </TextBlock>
 
             <!-- 科目信息 -->
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal"
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal"
                         Margin="12 0">
                 <TextBlock VerticalAlignment="Center" Text="下节课是：" Classes="l-instructive"/>
                 <TextBlock Text="{Binding LessonsService.NextClassSubject.Name}" FontWeight="Bold" FontSize="{DynamicResource MainWindowLargeFontSize}" VerticalAlignment="Center"/>
@@ -90,7 +90,7 @@
                            Text="{Binding LessonsService.NextClassInfo.EffectiveLocation, Converter={StaticResource SubjectLocationDisplayConverter}}"
                            Classes="l-secondary" IsVisible="{Binding ShowLocation}"/>
             </StackPanel>
-        </Grid>
+        </UniformGrid>
     </UserControl.Resources>
     <Grid Margin="16 0" DataContext="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=local:ClassNotificationProviderControl}}">
         <ListBox
