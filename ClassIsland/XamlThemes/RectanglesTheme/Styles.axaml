@@ -44,10 +44,6 @@
         <Setter Property="FallbackBrush"
                 Value="{Binding $self.(ci:MainWindowStylesAssist.BackgroundColor), Converter={StaticResource ColorToColorPickerBrushConverter}}" />
     </Style>
-    <Style Selector="ci|MainWindowBackgroundMaterialControl.rectangles-mask-material">
-        <Setter Property="Opacity" Value="{Binding $self.EffectiveBackgroundOpacity, Mode=OneWay}" />
-        <Setter Property="FallbackBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-    </Style>
     <Style Selector="Border.rectangles-dim">
         <Setter Property="Background" Value="#4D000000" />
         <Setter Property="IsHitTestVisible" Value="False" />
@@ -58,6 +54,7 @@
     </Style>
 
     <Style Selector="controls|MainWindowLine">
+        <Setter Property="Opacity" Value="1" />
         <Setter Property="NotificationExitDuration" Value="0:0:0.167" />
         <Setter Property="Template">
             <ControlTemplate TargetType="controls:MainWindowLine">
@@ -105,11 +102,9 @@
                                                                         ClipToBounds="False"
                                                                         Clip="{Binding #NotificationBubble.Clip}" />
                             </Grid>
-                            <Grid Opacity="{Binding #GridRoot.OverlayProgress, Converter={x:Static controls:RectanglesNotificationBubble.InverseProgressConverter}}">
-                                <ci:MainWindowBackgroundMaterialControl Classes="rectangles-mask-material"
-                                                                        ClipToBounds="False"
-                                                                        Clip="{Binding #NotificationBubble.Clip}" />
-                            </Grid>
+                            <Border Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                    Clip="{Binding #NotificationBubble.Clip}"
+                                    Opacity="{Binding #GridRoot.OverlayProgress, Converter={x:Static controls:RectanglesNotificationBubble.InverseProgressConverter}}" />
                             <Border ClipToBounds="True"
                                     Opacity="{Binding #GridRoot.OverlayProgress, Converter={x:Static controls:RectanglesNotificationBubble.InverseProgressConverter}}"
                                     TextElement.Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}">
@@ -174,15 +169,33 @@
             </Setter>
         </Style>
 
+        <Style Selector="^ /template/ Grid#PART_GridWrapper">
+            <Setter Property="Opacity"
+                    Value="{Binding Settings.Opacity, RelativeSource={RelativeSource TemplatedParent}, FallbackValue=1}" />
+        </Style>
+
+        <Style Selector="^[IsLineFaded=True][(ci|MainWindowStylesAssist.MainWindowInEditMode)=False]">
+            <Setter Property="Opacity" Value="1" />
+            <Style Selector="^ /template/ Grid#PART_GridWrapper">
+                <Setter Property="Opacity" Value="0.05" />
+            </Style>
+        </Style>
+
         <Style Selector="^[(ci|ComponentPresenter.IsMainWindowLoaded)=True]">
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.100" />
                     <DoubleTransition Property="BackgroundWidth"
                                       Duration="0:0:0.300"
                                       Easing="0.65,0,0.35,1" />
                 </Transitions>
             </Setter>
+            <Style Selector="^ /template/ Grid#PART_GridWrapper">
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.100" />
+                    </Transitions>
+                </Setter>
+            </Style>
         </Style>
 
         <Style Selector="^[IsNotificationEnabled=True][(ci|MainWindowStylesAssist.MainWindowInEditMode)=False]">
