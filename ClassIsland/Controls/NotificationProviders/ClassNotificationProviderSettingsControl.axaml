@@ -146,9 +146,13 @@
                     </controls2:FASettingsExpanderItem>
                 </controls2:FASettingsExpander>
                 
-                <controls2:FASettingsExpander Header="课程信息显示"
+                <controls2:FASettingsExpander Header="课程信息"
                                               IconSource="{ci:FluentIconSource {ci:FI ScreenSearchRegular}}"
-                                            Description="设置要在即将上课和课间提醒中要显示的课程信息。">
+                                              Description="设置要在即将上课和课间提醒中要展示的课程信息。">
+                    <controls2:FASettingsExpanderItem>
+                        <CheckBox Content="启用语音"
+                                  IsChecked="{Binding Settings.EnableClassInfoSpeech, Mode=TwoWay}"/>
+                    </controls2:FASettingsExpanderItem>
                     <controls2:FASettingsExpanderItem>
                         <CheckBox Content="显示课程起止时间"
                                   IsChecked="{Binding Settings.ShowClassTime, Mode=TwoWay}"/>

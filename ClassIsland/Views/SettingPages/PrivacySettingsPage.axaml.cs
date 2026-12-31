@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
 using ClassIsland.Core.Controls;
@@ -37,11 +38,11 @@ public partial class PrivacySettingsPage : SettingsPageBase
 
     private void HyperlinkMsAppCenter_OnClick(object sender, RoutedEventArgs e)
     {
-        new DocumentReaderWindow()
+        _ = new DocumentReaderView()
         {
             Source = new Uri("avares://ClassIsland/Assets/Documents/Privacy_.md"),
-            Title = "ClassIsland 隐私政策"
-        }.ShowDialog((TopLevel.GetTopLevel(this) as Window)!);
+            Header = "ClassIsland 隐私政策"
+        }.ShowModal(this.FindAncestorOfType<ViewBase>());
     }
 
     private void PrivacySettingsPage_OnLoaded(object sender, RoutedEventArgs e)

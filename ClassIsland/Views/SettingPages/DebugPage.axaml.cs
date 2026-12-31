@@ -182,7 +182,7 @@ public partial class DebugPage : SettingsPageBase
         {
             return;
         }
-        var reader = new DocumentReaderWindow()
+        var reader = new DocumentReaderView()
         {
             Source = uri
         };

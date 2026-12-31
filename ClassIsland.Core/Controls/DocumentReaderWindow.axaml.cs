@@ -21,6 +21,7 @@ namespace ClassIsland.Core.Controls;
 /// <summary>
 /// DocumentReaderWindow.xaml 的交互逻辑
 /// </summary>
+/// <remarks>建议使用新的 <see cref="DocumentReaderView"/> 视图</remarks>
 public partial class DocumentReaderWindow : MyWindow
 {
     public static readonly StyledProperty<Uri> SourceProperty = AvaloniaProperty.Register<DocumentReaderWindow, Uri>(

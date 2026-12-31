@@ -984,5 +984,6 @@ public class MainWindowLine : ContentControl, INotificationConsumer
     }
 
     public int QueuedNotificationCount => _notificationQueue.Count;
-    public bool AcceptsNotificationRequests => IsNotificationEnabled && !IsAllComponentsHid && !_isOverlayOpen && !_isUnloading;
+    public bool AcceptsNotificationRequests =>
+        IsNotificationEnabled && !IsAllComponentsHid && !_isOverlayOpen && !_isUnloading && IsVisibleInternal;
 }

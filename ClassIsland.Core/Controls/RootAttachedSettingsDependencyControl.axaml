@@ -31,8 +31,7 @@
         <ListBox Grid.Row="1"
                  ItemsSource="{Binding Nodes}">
             <ListBox.ItemContainerTheme>
-                <ControlTheme TargetType="ListBoxItem"
-                       >
+                <ControlTheme TargetType="ListBoxItem">
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate>
@@ -47,6 +46,11 @@
                     </Setter>
                 </ControlTheme>
             </ListBox.ItemContainerTheme>
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Vertical" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
         </ListBox>
 
         <!-- 无结果 -->

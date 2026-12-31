@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
+using Avalonia.VisualTree;
+using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Controls;
 using ClassIsland.Core.Extensions;
 using ClassIsland.Core.Extensions.UI;
@@ -36,10 +38,10 @@ public partial class LicensePage : UserControl
 
     private void ButtonShowPrivacyLicense_OnClick(object? sender, RoutedEventArgs e)
     {
-        var mdReader = new DocumentReaderWindow()
+        _ = new DocumentReaderView()
         {
             Source = new Uri("avares://ClassIsland/Assets/Documents/Privacy_.md"),
-            Title = "隐私政策"
-        }.ShowDialog((TopLevel.GetTopLevel(this) as Window)!);
+            Header = "ClassIsland 隐私政策"
+        }.ShowModal(this.FindAncestorOfType<ViewBase>());
     }
 }
