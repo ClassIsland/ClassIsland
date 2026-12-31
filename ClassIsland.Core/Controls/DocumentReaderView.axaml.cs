@@ -74,7 +74,7 @@ public partial class DocumentReaderView : ViewBase
         catch (Exception ex)
         {
             IAppHost.GetService<ILogger<DocumentReaderView>>().LogError(ex, "无法加载文档 {}", Source);
-            this.ShowErrorToast($"无法加载文档 {Source}", ex);
+            this.ShowErrorToast($"无法加载文档 {Header as string ?? Source.ToString()}", ex);
         }
         IsLoading = false;
     }

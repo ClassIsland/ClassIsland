@@ -16,6 +16,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.VisualTree;
 using ClassIsland.Core;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Abstractions.Services;
@@ -157,7 +158,7 @@ public partial class AboutSettingsPage : SettingsPageBase
         {
             Source = new Uri("avares://ClassIsland/Assets/Documents/Privacy_.md"),
             Header = "ClassIsland 隐私政策"
-        }.ShowModal((TopLevel.GetTopLevel(this) as Window)!);
+        }.ShowModal(this.FindAncestorOfType<ViewBase>());
     }
 
     private async void Sayings_OnMouseLeftButtonDown(object sender, RoutedEventArgs e)

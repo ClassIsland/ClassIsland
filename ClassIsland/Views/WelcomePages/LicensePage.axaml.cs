@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
+using Avalonia.VisualTree;
+using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Controls;
 using ClassIsland.Core.Extensions;
 using ClassIsland.Core.Extensions.UI;
@@ -40,6 +42,6 @@ public partial class LicensePage : UserControl
         {
             Source = new Uri("avares://ClassIsland/Assets/Documents/Privacy_.md"),
             Header = "ClassIsland 隐私政策"
-        }.ShowModal((TopLevel.GetTopLevel(this) as Window)!);
+        }.ShowModal(this.FindAncestorOfType<ViewBase>());
     }
 }
