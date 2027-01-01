@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -11,7 +13,9 @@ using Avalonia.Controls.Metadata;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Models.Ruleset;
+using ClassIsland.Shared;
 using ClassIsland.Shared.Helpers;
 using CommunityToolkit.Mvvm.Input;
 
@@ -40,10 +44,122 @@ public partial class RulesetControl : UserControl
         set => SetValue(ShowTitleProperty, value);
     }
 
+    private readonly List<INotifyPropertyChanged> _subscribedItems = [];
+    private readonly List<INotifyCollectionChanged> _subscribedCollections = [];
+
+    static RulesetControl()
+    {
+        RulesetProperty.Changed.AddClassHandler<RulesetControl>((control, _) => control.UpdateSubscriptions());
+    }
+
     /// <inheritdoc />
     public RulesetControl()
     {
         InitializeComponent();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        UpdateSubscriptions();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        ClearSubscriptions();
+    }
+
+    private void UpdateSubscriptions()
+    {
+        ClearSubscriptions();
+        if (Ruleset == null)
+        {
+            return;
+        }
+
+        SubscribeItem(Ruleset);
+        if (Ruleset.Groups == null)
+        {
+            return;
+        }
+
+        SubscribeCollection(Ruleset.Groups);
+        foreach (var group in Ruleset.Groups)
+        {
+            SubscribeItem(group);
+            if (group.Rules == null)
+            {
+                continue;
+            }
+
+            SubscribeCollection(group.Rules);
+            foreach (var rule in group.Rules)
+            {
+                SubscribeItem(rule);
+            }
+        }
+    }
+
+    private void ClearSubscriptions()
+    {
+        foreach (var item in _subscribedItems)
+        {
+            item.PropertyChanged -= SubscriptionOnPropertyChanged;
+        }
+
+        foreach (var collection in _subscribedCollections)
+        {
+            collection.CollectionChanged -= SubscriptionOnCollectionChanged;
+        }
+
+        _subscribedItems.Clear();
+        _subscribedCollections.Clear();
+    }
+
+    private void SubscribeItem(INotifyPropertyChanged item)
+    {
+        if (_subscribedItems.Contains(item))
+        {
+            return;
+        }
+
+        _subscribedItems.Add(item);
+        item.PropertyChanged += SubscriptionOnPropertyChanged;
+        if (item is Rule { Settings: INotifyPropertyChanged settings })
+        {
+            SubscribeItem(settings);
+        }
+    }
+
+    private void SubscribeCollection(INotifyCollectionChanged collection)
+    {
+        _subscribedCollections.Add(collection);
+        collection.CollectionChanged += SubscriptionOnCollectionChanged;
+    }
+
+    private void SubscriptionOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // 状态是规则判定过程写入的派生值，重新判定会再次触发它，需避免自我循环。
+        if (e.PropertyName == nameof(Models.Ruleset.Ruleset.State))
+        {
+            return;
+        }
+
+        // 规则集合或设置对象可能被替换，先重新挂钩再通知判定。
+        UpdateSubscriptions();
+        NotifyStatusChanged();
+    }
+
+    private void SubscriptionOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        UpdateSubscriptions();
+        NotifyStatusChanged();
+    }
+
+    private void NotifyStatusChanged()
+    {
+        IAppHost.GetService<IRulesetService>().NotifyStatusChanged();
     }
 
     private void ButtonAddRule_OnClick(object sender, RoutedEventArgs e)
