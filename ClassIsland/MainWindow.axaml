@@ -114,7 +114,8 @@
                              ci:NativeMenuItemAssist.IconSource="{ci:FluentIconSource &#xE0BD;}"/>
             <NativeMenuItem  Header="退出" Click="MenuItemExitApp_OnClick"
                              ci:NativeMenuItemAssist.IconSource="{ci:FluentIconSource &#xE0DF;}"/>
-            <NativeMenuItemSeparator IsVisible="{Binding ViewModel.Settings.IsDebugEnabled}"/>
+            <!-- Avalonia 托盘菜单的分隔线不会应用 IsVisible，显隐改由 MainWindow 按调试模式动态增删 -->
+            <NativeMenuItemSeparator/>
             <NativeMenuItem Header="dev__Debug" IsVisible="{Binding ViewModel.Settings.IsDebugEnabled}"
                             ci:NativeMenuItemAssist.IconSource="{ci:FluentIconSource &#xE2C8;}">
                 <NativeMenu>
