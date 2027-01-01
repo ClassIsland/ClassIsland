@@ -26,6 +26,8 @@ public partial class SlideComponent : ComponentBase<SlideComponentSettings>
 {
     public IRulesetService RulesetService { get; } = IAppHost.GetService<IRulesetService>();
 
+    public IComponentsService ComponentsService { get; } = IAppHost.GetService<IComponentsService>();
+
     private int _selectedIndex = 0;
 
     public int SelectedIndex
@@ -81,8 +83,9 @@ public partial class SlideComponent : ComponentBase<SlideComponentSettings>
             // 不断尝试下一个组件直到找到一个可见的
             ShowNext();
             if (!flag[SelectedIndex]
-                && Settings.Children[SelectedIndex].HideOnRule
-                && RulesetService.IsRulesetSatisfied(Settings.Children[SelectedIndex].HidingRules))
+                && ((Settings.Children[SelectedIndex].HideOnRule
+                     && RulesetService.IsRulesetSatisfied(Settings.Children[SelectedIndex].HidingRules))
+                    || ComponentsService.IsComponentHiddenByPlugin(Settings.Children[SelectedIndex])))
             {
                 flag[SelectedIndex] = true;
                 count++;
