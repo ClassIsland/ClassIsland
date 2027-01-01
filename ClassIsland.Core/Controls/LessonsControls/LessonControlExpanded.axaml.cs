@@ -45,6 +45,7 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
     private bool _attachedToVisualTree = false;
     private string _detailedInfoText = "";
     private double _progressPercent = 0.0;
+    private IDisposable? _classInfoSubjectIdObserver;
 
     public static readonly StyledProperty<int> DetailIndexProperty = AvaloniaProperty.Register<LessonControlExpanded, int>(
         nameof(DetailIndex));
@@ -159,25 +160,36 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
             .Subscribe(new AnonymousObserver<bool>(_ => OnIsLiveUpdatePropertyChanged()));
         this.GetObservable(CurrentTimeLayoutItemProperty).Subscribe(_ => UpdateSubject());
         this.GetObservable(ClassPlanProperty).Subscribe(_ => UpdateSubject());
-        this.GetObservable(ClassInfoProperty).Subscribe(_ =>
-        {
-            ClassInfo.ObservableForProperty(x => x.SubjectId)
-                .Subscribe(_ => UpdateSubject());
-        });
+        this.GetObservable(ClassInfoProperty).Subscribe(_ => UpdateClassInfoSubscription());
         AttachedToVisualTree += OnAttachedToVisualTree;
         DetachedFromVisualTree += OnDetachedFromVisualTree;
     }
 
+    private void UpdateClassInfoSubscription()
+    {
+        _classInfoSubjectIdObserver?.Dispose();
+        _classInfoSubjectIdObserver = null;
+        if (!_attachedToVisualTree || ClassInfo == null)
+        {
+            return;
+        }
+
+        _classInfoSubjectIdObserver = ClassInfo.ObservableForProperty(x => x.SubjectId)
+            .Subscribe(_ => UpdateSubject());
+        UpdateSubject();
+    }
 
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attachedToVisualTree = true;
+        UpdateClassInfoSubscription();
         UpdateLiveUpdateSettings();
     }
     
     private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attachedToVisualTree = false;
+        UpdateClassInfoSubscription();
         UpdateLiveUpdateSettings();
     }
 

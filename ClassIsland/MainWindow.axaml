@@ -162,7 +162,7 @@
                 <Setter Property="IsVisible" Value="{Binding ViewModel.IsEditMode}"/>
             </Style>
         </Style>
-        <Style Selector=":is(Window):not(:edit-mode) :is(Control)">
+        <Style Selector=":is(Control)[(ci|MainWindowStylesAssist.MainWindowInEditMode)=False]">
             <Setter Property="Focusable" Value="False"/>
         </Style>
         <Style Selector=":is(Window)">
@@ -282,7 +282,10 @@
                                       ci:MainWindowStylesAssist.CornerRadius="{Binding ViewModel.Settings.RadiusX}"
                                       ci:MainWindowStylesAssist.BackgroundOpacity="{Binding ViewModel.Settings.Opacity}"
                                       ci:MainWindowStylesAssist.BackgroundCorlor="{Binding ViewModel.Settings.BackgroundColor}"
-                                      ci:MainWindowStylesAssist.IsCustomBackgroundColorEnabled="{Binding ViewModel.Settings.IsCustomBackgroundColorEnabled}">
+                                      ci:MainWindowStylesAssist.IsCustomBackgroundColorEnabled="{Binding ViewModel.Settings.IsCustomBackgroundColorEnabled}"
+                                      ci:MainWindowStylesAssist.WindowDockingLocation="{Binding ViewModel.Settings.WindowDockingLocation}"
+                                      ci:MainWindowStylesAssist.LastStoryboardName="{Binding ViewModel.LastStoryboardName}"
+                                      ci:MainWindowStylesAssist.IsOverlayOpened="{Binding ViewModel.IsOverlayOpened}">
                                     <Classes.BasicHidingMode>
                                         <Binding Path="ViewModel.Settings.HideMode"
                                                  Converter="{x:Static ObjectConverters.Equal}">
@@ -366,8 +369,8 @@
                                                                         IsVisible="{Binding $self.(ci:MainWindowStylesAssist.MainWindowInEditMode)}" />
                                                                 </ci:TutorialBarrier>
                                                                 <controls:MainWindowLine Grid.Column="1"
-                                                                        WindowDockingLocation="{Binding ViewModel.Settings.WindowDockingLocation, Mode=OneWay, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
-                                                                        LastStoryboardName="{Binding ViewModel.LastStoryboardName, Mode=OneWay, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
+                                                                        WindowDockingLocation="{Binding $self.(ci:MainWindowStylesAssist.WindowDockingLocation), Mode=OneWay}"
+                                                                        LastStoryboardName="{Binding $self.(ci:MainWindowStylesAssist.LastStoryboardName), Mode=OneWay}"
                                                                         IsMainLine="{Binding IsMainLine}"
                                                                         IsNotificationEnabled="{Binding IsNotificationEnabled}"
                                                                         LineNumber="0"
@@ -375,7 +378,7 @@
                                                                         HideOnRule="{Binding HideOnRule,Mode=OneWay}"
                                                                         HorizontalAlignment="Stretch"
                                                                         Settings="{Binding}"
-                                                                        IsOverlayOpen="{Binding ViewModel.IsOverlayOpened, Mode=OneWay, RelativeSource={RelativeSource AncestorType=local:MainWindow}}">
+                                                                        IsOverlayOpen="{Binding $self.(ci:MainWindowStylesAssist.IsOverlayOpened), Mode=OneWay}">
                                                                     <editMode:EditableComponentsListBox
                                                                         ItemsSource="{Binding Children}"
                                                                         Classes="root-components-control"

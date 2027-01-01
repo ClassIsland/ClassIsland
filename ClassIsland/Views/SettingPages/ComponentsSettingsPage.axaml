@@ -236,7 +236,7 @@
                                  Classes="component-listBox">
                             <Interaction.Behaviors>
                                 <BehaviorCollection>
-                                    <ManagedContextDropBehavior 
+                                    <ci:SafeManagedContextDropBehavior 
                                         Handler="{Binding $parent[settingPages:ComponentsSettingsPage].ViewModel.DropHandler}"
                                         Context="{Binding Children}"/>
                                 </BehaviorCollection>
@@ -331,7 +331,7 @@
                              SelectionChanged="SelectorComponentsChildren_OnSelectionChanged">
                         <Interaction.Behaviors>
                             <BehaviorCollection>
-                                <ManagedContextDropBehavior Handler="{Binding $parent[settingPages:ComponentsSettingsPage].ViewModel.DropHandler}"
+                                <ci:SafeManagedContextDropBehavior Handler="{Binding $parent[settingPages:ComponentsSettingsPage].ViewModel.DropHandler}"
                                                      Context="{Binding ViewModel.SelectedComponentContainerChildren}"/>
                             </BehaviorCollection>
                         </Interaction.Behaviors>

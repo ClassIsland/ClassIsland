@@ -272,7 +272,7 @@
         <Setter Property="(Interaction.Behaviors)">
             <BehaviorCollectionTemplate>
                 <BehaviorCollection>
-                    <ManagedContextDropBehavior OverClass="TargetHighlight" 
+                    <ci:SafeManagedContextDropBehavior OverClass="TargetHighlight" 
                                                 Handler="{StaticResource DropHandler}"
                                                 Context="{Binding ItemsSource, RelativeSource={RelativeSource TemplatedParent}}"/>
                 </BehaviorCollection>
@@ -294,7 +294,7 @@
                                     SourceList="{Binding $parent[ListBoxItem].(controls1:EditableComponentsListBox.ItemsSourceInternal)}"/>
                             </ci:AdvancedManagedContextDragBehavior.Context>
                         </ci:AdvancedManagedContextDragBehavior>
-                        <ManagedContextDropBehavior OverClass="TargetHighlight"
+                        <ci:SafeManagedContextDropBehavior OverClass="TargetHighlight"
                                                     x:DataType="components:ComponentSettings"
                                                     x:CompileBindings="True"
                                                     Handler="{StaticResource DropHandler}"
