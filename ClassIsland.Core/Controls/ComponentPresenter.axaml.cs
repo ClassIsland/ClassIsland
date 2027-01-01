@@ -107,6 +107,8 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
 
     private IRulesetService RulesetService { get; } = IAppHost.GetService<IRulesetService>();
 
+    private IComponentsService ComponentsService { get; } = IAppHost.GetService<IComponentsService>();
+
     private object? _presentingContent;
     private ComponentSettings? _subscribedSettings;
     private ObservableCollection<ComponentSettings>? _subscribedChildren;
@@ -133,6 +135,7 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
         PresentingContent = content;
         PseudoClasses.Set(":has-settings", Settings.AssociatedComponentInfo.SettingsType != null);
         PseudoClasses.Set(":container", Settings.AssociatedComponentInfo.IsComponentContainer);
+        UpdateWindowRuleState();
         UpdateTheme();
         if (isInit)
         {
@@ -259,6 +262,7 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         UpdateSettingsSubscription(Settings);
+        ComponentsService.ComponentVisibilityOverrideChanged += ComponentsServiceOnVisibilityOverrideChanged;
         UpdateWindowRuleState();
         PlayFadeInAnimation(this);
     }
@@ -266,7 +270,20 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
     private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         UpdateSettingsSubscription(null);
+        ComponentsService.ComponentVisibilityOverrideChanged -= ComponentsServiceOnVisibilityOverrideChanged;
         RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
+    }
+
+    private void ComponentsServiceOnVisibilityOverrideChanged(object? sender, EventArgs e)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            UpdateWindowRuleState();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(UpdateWindowRuleState);
+        }
     }
 
     private void UpdateSettingsSubscription(ComponentSettings? settings)
@@ -310,13 +327,28 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
             RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
             IsVisibleInternal = true;
         }
+        UpdatePluginHidingState();
         UpdateComponentHidState();
     }
 
     private void RulesetServiceOnStatusUpdated(object? sender, EventArgs e)
     {
         CheckHideRule();
+        UpdatePluginHidingState();
         UpdateComponentHidState();
+    }
+
+    private void UpdatePluginHidingState()
+    {
+        if (IsPresentingSettings)
+        {
+            IsVisibleInternal = true;
+            return;
+        }
+        if (Settings != null && ComponentsService.IsComponentHiddenByPlugin(Settings))
+        {
+            IsVisibleInternal = false;
+        }
     }
 
     private void CheckHideRule()
@@ -358,6 +390,10 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
 
     private void UpdateComponentHidState()
     {
+        if (IsPresentingSettings)
+        {
+            return;
+        }
         var visibleStatePrev = Settings?.IsVisible;
         _isAllComponentsHid = Settings?.Children != null && Settings.Children.FirstOrDefault(x => x.IsVisible) == null;
         if (Settings != null) Settings.IsVisible = IsVisibleInternal && !_isAllComponentsHid;

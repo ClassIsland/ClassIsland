@@ -29,6 +29,7 @@ public class ComponentsService : ObservableRecipient, IComponentsService
 
     private ComponentProfile _currentComponents = new();
     private IReadOnlyList<string> _componentConfigs = new List<string>();
+    private readonly HashSet<ComponentSettings> _pluginHiddenComponents = [];
 
     public static ComponentProfile DefaultComponentProfile { get; } = new()
     {
@@ -121,6 +122,7 @@ public class ComponentsService : ObservableRecipient, IComponentsService
 
     private void LoadConfig()
     {
+        _pluginHiddenComponents.Clear();
         if (!IsManagementMode)
         {
             if (!File.Exists(SelectedConfigFullPath))
@@ -182,6 +184,36 @@ public class ComponentsService : ObservableRecipient, IComponentsService
     }
 
     public bool IsManagementMode { get; set; } = false;
+
+    public event EventHandler? ComponentVisibilityOverrideChanged;
+
+    public void HideComponent(ComponentSettings settings)
+    {
+        if (settings == null)
+        {
+            return;
+        }
+
+        if (_pluginHiddenComponents.Add(settings))
+        {
+            ComponentVisibilityOverrideChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public void ShowComponent(ComponentSettings settings)
+    {
+        if (settings == null)
+        {
+            return;
+        }
+
+        if (_pluginHiddenComponents.Remove(settings))
+        {
+            ComponentVisibilityOverrideChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public bool IsComponentHiddenByPlugin(ComponentSettings settings) => _pluginHiddenComponents.Contains(settings);
 
 
     public ComponentProfile CurrentComponents
