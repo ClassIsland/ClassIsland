@@ -198,11 +198,13 @@ public class PluginService : IPluginService
 
                 if (entrance == null)
                 {
+                    PluginLoadContexts.Remove(info.Manifest.Id);
                     continue;
                 }
 
                 if (Activator.CreateInstance(entrance) is not PluginBase entranceObj)
                 {
+                    PluginLoadContexts.Remove(info.Manifest.Id);
                     continue;
                 }
 
@@ -229,6 +231,7 @@ public class PluginService : IPluginService
             }
             catch (Exception ex)
             {
+                PluginLoadContexts.Remove(info.Manifest.Id);
                 info.Exception = ex;
                 info.LoadStatus = PluginLoadStatus.Error;
                 PluginLoadedStatus.Add(info);

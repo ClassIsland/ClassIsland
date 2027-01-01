@@ -111,7 +111,7 @@ public class AudioService(ILogger<AudioService> logger) : IAudioService
         var tcs = new TaskCompletionSource<bool>();
 
         player.PlaybackEnded += OnPlayerOnPlaybackEnded;
-        cancellationToken.Value.Register(() =>
+        using var cancellationRegistration = cancellationToken.Value.Register(() =>
         {
             Logger.LogDebug("取消播放音频 {}", audio.GetHashCode());
             tcs.TrySetResult(false);
@@ -137,6 +137,11 @@ public class AudioService(ILogger<AudioService> logger) : IAudioService
 
     public void Dispose()
     {
+        lock (_audioPlaybackDeviceInitializeLock)
+        {
+            _sharedAudioPlaybackDevice?.Dispose();
+            _sharedAudioPlaybackDevice = null;
+        }
         AudioEngine.Dispose();
         GC.SuppressFinalize(this);
     }

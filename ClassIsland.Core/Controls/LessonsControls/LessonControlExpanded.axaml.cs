@@ -46,6 +46,7 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
     private bool _attachedToVisualTree = false;
     private string _detailedInfoText = "";
     private double _progressPercent = 0.0;
+    private readonly List<IDisposable> _classInfoSubscriptions = [];
 
     public static readonly StyledProperty<int> DetailIndexProperty = AvaloniaProperty.Register<LessonControlExpanded, int>(
         nameof(DetailIndex));
@@ -172,27 +173,42 @@ public partial class LessonControlExpanded : LessonControlBase, INotifyPropertyC
         this.GetObservable(CurrentTimeLayoutItemProperty).Subscribe(_ => UpdateSubject());
         this.GetObservable(ClassPlanProperty).Subscribe(_ => UpdateSubject());
         this.GetObservable(SubjectsProperty).Subscribe(_ => UpdateSubject());
-        this.GetObservable(ClassInfoProperty).Subscribe(_ =>
-        {
-            ClassInfo.ObservableForProperty(x => x.SubjectId)
-                .Subscribe(_ => UpdateSubject());
-            ClassInfo.ObservableForProperty(x => x.EffectiveLocation)
-                .Subscribe(_ => UpdateSubject());
-        });
+        this.GetObservable(ClassInfoProperty).Subscribe(_ => UpdateClassInfoSubscriptions());
         AttachedToVisualTree += OnAttachedToVisualTree;
         DetachedFromVisualTree += OnDetachedFromVisualTree;
     }
 
 
+    private void UpdateClassInfoSubscriptions()
+    {
+        foreach (var subscription in _classInfoSubscriptions)
+        {
+            subscription.Dispose();
+        }
+
+        _classInfoSubscriptions.Clear();
+        if (!_attachedToVisualTree || ClassInfo == null)
+        {
+            return;
+        }
+
+        _classInfoSubscriptions.Add(ClassInfo.ObservableForProperty(x => x.SubjectId)
+            .Subscribe(_ => UpdateSubject()));
+        _classInfoSubscriptions.Add(ClassInfo.ObservableForProperty(x => x.EffectiveLocation)
+            .Subscribe(_ => UpdateSubject()));
+    }
+
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attachedToVisualTree = true;
+        UpdateClassInfoSubscriptions();
         UpdateLiveUpdateSettings();
     }
     
     private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _attachedToVisualTree = false;
+        UpdateClassInfoSubscriptions();
         UpdateLiveUpdateSettings();
     }
 

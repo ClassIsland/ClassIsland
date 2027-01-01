@@ -25,15 +25,19 @@ public class DesktopToastService : IDesktopToastService, IDisposable
     private string AumId { get; }
 
     private Dictionary<string, Action> ActivationActions { get; } = new();
+
+    private readonly object _temporaryFilesLock = new();
+    private readonly HashSet<string> _temporaryFiles = [];
     
     public async Task ShowToastAsync(DesktopToastContent content)
     {
+        var temporaryImagePaths = new List<string>();
         var toastBuilder = new ToastContentBuilder()
             .AddText(content.Title)
             .AddText(content.Body);
-        var heroImageUri = await PrepareToastImageResourceAsync(content.HeroImageUri);
-        var inlineImageUri = await PrepareToastImageResourceAsync(content.InlineImageUri);
-        var logoImageUri = await PrepareToastImageResourceAsync(content.LogoImageUri);
+        var heroImageUri = await PrepareToastImageResourceAsync(content.HeroImageUri, temporaryImagePaths);
+        var inlineImageUri = await PrepareToastImageResourceAsync(content.InlineImageUri, temporaryImagePaths);
+        var logoImageUri = await PrepareToastImageResourceAsync(content.LogoImageUri, temporaryImagePaths);
         if (heroImageUri != null)
         {
             toastBuilder.AddHeroImage(heroImageUri);
@@ -98,6 +102,22 @@ public class DesktopToastService : IDesktopToastService, IDisposable
             {
                 ActivationActions.Remove(action);
             }
+            foreach (var path in temporaryImagePaths)
+            {
+                try
+                {
+                    File.Delete(path);
+                }
+                catch (Exception)
+                {
+                    // 忽略清理临时文件时的异常，避免影响通知交互流程。
+                }
+                lock (_temporaryFilesLock)
+                {
+                    _temporaryFiles.Remove(path);
+                }
+            }
+            temporaryImagePaths.Clear();
         }
     }
 
@@ -111,13 +131,14 @@ public class DesktopToastService : IDesktopToastService, IDisposable
         });
     }
 
-    private async Task<Uri?> PrepareToastImageResourceAsync(Uri? sourceUri)
+    private async Task<Uri?> PrepareToastImageResourceAsync(Uri? sourceUri, List<string> temporaryImagePaths)
     {
         if (sourceUri == null)
         {
             return null;
         }
 
+        string? imagePath = null;
         try
         {
             switch (sourceUri.Scheme)
@@ -127,26 +148,48 @@ public class DesktopToastService : IDesktopToastService, IDisposable
                 case "avares":
                 {
                     await using var stream = AssetLoader.Open(sourceUri);
-                    var imagePath = Path.GetTempFileName();
+                    imagePath = Path.GetTempFileName();
                     await using var fileStream = File.Create(imagePath);
                     await stream.CopyToAsync(fileStream);
-                    return new Uri(imagePath);
+                    break;
                 }
                 case "http" or "https":
                 {
-                    var imagePath = Path.GetTempFileName();
+                    imagePath = Path.GetTempFileName();
                     await using var stream = await ImageHttpClient.GetStreamAsync(sourceUri);
                     await using var fileStream = File.Create(imagePath);
                     await stream.CopyToAsync(fileStream);
-                    return new Uri(imagePath);
+                    break;
                 }
+                default:
+                    return null;
             }
         }
         catch (Exception)
         {
+            if (imagePath != null)
+            {
+                try
+                {
+                    File.Delete(imagePath);
+                }
+                catch (Exception)
+                {
+                    // 忽略清理临时文件时的异常。
+                }
+            }
             return null;
         }
-        return null;
+        if (imagePath == null)
+        {
+            return null;
+        }
+        lock (_temporaryFilesLock)
+        {
+            _temporaryFiles.Add(imagePath);
+        }
+        temporaryImagePaths.Add(imagePath);
+        return new Uri(imagePath);
     }
 
     public void ActivateNotificationAction(Guid id)
@@ -156,6 +199,21 @@ public class DesktopToastService : IDesktopToastService, IDisposable
 
     public void Dispose()
     {
+        lock (_temporaryFilesLock)
+        {
+            foreach (var path in _temporaryFiles)
+            {
+                try
+                {
+                    File.Delete(path);
+                }
+                catch (Exception)
+                {
+                    // 忽略清理临时文件时的异常。
+                }
+            }
+            _temporaryFiles.Clear();
+        }
         ToastNotificationManagerCompat.Uninstall();
         GC.SuppressFinalize(this);
     }

@@ -118,12 +118,4 @@ public class ObservableKeyValuePair<TKey, TValue> : INotifyPropertyChanged, IDis
     {
         return new ObservableKeyValuePair<TKey, TValue>(pair);
     }
-    
-    /// <summary>
-    /// 析构函数
-    /// </summary>
-    ~ObservableKeyValuePair()
-    {
-        Dispose(false);
-    }
 }
