@@ -187,6 +187,8 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
 
     public NativeMenu MoreOptionsMenu { get; } = [];
 
+    private NativeMenu? AppMenu { get; set; }
+
     #endregion
 
     #region Initialization
@@ -281,6 +283,8 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
     {
         IAppHost.GetService<ISplashService>().SetDetailedStatus("正在初始化托盘菜单");
         var menu = this.FindResource("AppMenu") as NativeMenu;
+        AppMenu = menu;
+        UpdateDebugMenuSeparator();
         TaskBarIconService.MainTaskBarIcon.Menu = menu;
         TaskBarIconService.MainTaskBarIcon.IsVisible = true;
         TaskBarIconService.MainTaskBarIcon.Clicked += MainTaskBarIconOnClicked;
@@ -354,6 +358,44 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
             MemoryProfiler.GetSnapshot("MainWindow OnContentRendered");
 #endif
         TutorialService.BeginNotCompletedTutorials("classisland.getStarted.welcome/init");
+    }
+
+    // Avalonia 的托盘菜单只会把分隔线渲染为普通 Separator，不会应用其 IsVisible，故通过增删菜单项控制显隐。
+    private void UpdateDebugMenuSeparator()
+    {
+        if (AppMenu is null)
+        {
+            return;
+        }
+
+        var debugMenuItemIndex = -1;
+        for (var i = 0; i < AppMenu.Items.Count; i++)
+        {
+            if (AppMenu.Items[i] is NativeMenuItem { Header: "dev__Debug" })
+            {
+                debugMenuItemIndex = i;
+                break;
+            }
+        }
+
+        if (debugMenuItemIndex < 0)
+        {
+            return;
+        }
+
+        var hasSeparator = debugMenuItemIndex > 0 &&
+                           AppMenu.Items[debugMenuItemIndex - 1] is NativeMenuItemSeparator;
+        if (SettingsService.Settings.IsDebugEnabled)
+        {
+            if (!hasSeparator)
+            {
+                AppMenu.Items.Insert(debugMenuItemIndex, new NativeMenuItemSeparator());
+            }
+        }
+        else if (hasSeparator)
+        {
+            AppMenu.Items.RemoveAt(debugMenuItemIndex - 1);
+        }
     }
 
     public override void Show()
@@ -510,6 +552,11 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
                            or nameof(ViewModel.Settings.IsMouseInFadingEnabled))
         {
             UpdateFadeStatus();
+        }
+
+        if (e.PropertyName == nameof(ViewModel.Settings.IsDebugEnabled))
+        {
+            UpdateDebugMenuSeparator();
         }
     }
 
