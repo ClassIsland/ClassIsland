@@ -92,7 +92,7 @@ public sealed class WallpaperPickingService : IHostedService, INotifyPropertyCha
         RegistryNotifier = new RegistryNotifier(RegistryNotifier.HKEY_CURRENT_USER, "Control Panel\\Desktop");
         RegistryNotifier.RegistryKeyUpdated += RegistryNotifierOnRegistryKeyUpdated;
         RegistryNotifier.Start();
-        AppBase.Current.AppStopping += (sender, args) => RegistryNotifier.Stop();
+        AppBase.Current.AppStopping += (sender, args) => RegistryNotifier.Dispose();
         AppBase.Current.AppStopping += (sender, args) => SystemEvents.UserPreferenceChanged -= SystemEventsOnUserPreferenceChanged;
         UpdateTimer.Tick += UpdateTimerOnTick;
         UpdateTimer.Interval = TimeSpanHelper.FromSecondsSafe(SettingsService.Settings.WallpaperAutoUpdateIntervalSeconds);
@@ -353,12 +353,16 @@ public sealed class WallpaperPickingService : IHostedService, INotifyPropertyCha
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        return new Task(() => {});
+        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        return new Task(() => { });
+        UpdateTimer.Stop();
+        RegistryNotifier.Dispose();
+        SystemEvents.UserPreferenceChanged -= SystemEventsOnUserPreferenceChanged;
+        SettingsService.Settings.PropertyChanged -= SettingsServiceOnPropertyChanged;
+        return Task.CompletedTask;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

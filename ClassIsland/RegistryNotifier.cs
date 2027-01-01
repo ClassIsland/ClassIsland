@@ -2,12 +2,13 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ClassIsland;
 
 [SupportedOSPlatform("windows")]
-public class RegistryNotifier
+public class RegistryNotifier : IDisposable
 {
     [DllImport("advapi32.dll", EntryPoint = "RegNotifyChangeKeyValue")]
     private static extern int RegNotifyChangeKeyValue(IntPtr hKey, bool bWatchSubtree, int dwNotifyFilter, int hEvent, bool fAsynchronus);
@@ -46,7 +47,13 @@ public class RegistryNotifier
     {
         while (_isWorking)
         {
-            RegNotifyChangeKeyValue(_OpenIntPtr, true,
+            var handle = _OpenIntPtr;
+            if (handle == IntPtr.Zero)
+            {
+                break;
+            }
+
+            var result = RegNotifyChangeKeyValue(handle, true,
                 REG_NOTIFY_CHANGE_ATTRIBUTES +
                 REG_NOTIFY_CHANGE_LAST_SET +
                 REG_NOTIFY_CHANGE_NAME +
@@ -54,6 +61,11 @@ public class RegistryNotifier
                 0,
                 false
             );
+            if (result != 0)
+            {
+                // 句柄已关闭或发生错误，结束监听。
+                break;
+            }
             RegistryKeyUpdated?.Invoke();
             Debug.WriteLine("Updated.");
         }
@@ -62,13 +74,23 @@ public class RegistryNotifier
     public RegistryNotifier(uint root, string path)
     {
         UpdatingTask = new Task(UpdateMain);
-        RegOpenKey(root, path, ref _OpenIntPtr);
+        if (RegOpenKey(root, path, ref _OpenIntPtr) != 0)
+        {
+            _OpenIntPtr = IntPtr.Zero;
+        }
     }
 
     public void Start()
     {
+        if (_OpenIntPtr == IntPtr.Zero)
+        {
+            return;
+        }
         _isWorking = true;
-        UpdatingTask.Start();
+        if (UpdatingTask.Status == TaskStatus.Created)
+        {
+            UpdatingTask.Start();
+        }
     }
 
     public void Stop()
@@ -76,8 +98,23 @@ public class RegistryNotifier
         _isWorking = false;
     }
 
+    public void Dispose()
+    {
+        _isWorking = false;
+        var handle = Interlocked.Exchange(ref _OpenIntPtr, IntPtr.Zero);
+        if (handle != IntPtr.Zero)
+        {
+            RegCloseKey(handle);
+        }
+        GC.SuppressFinalize(this);
+    }
+
     ~RegistryNotifier()
     {
-        RegCloseKey(_OpenIntPtr);
+        var handle = _OpenIntPtr;
+        if (handle != IntPtr.Zero)
+        {
+            RegCloseKey(handle);
+        }
     }
 }

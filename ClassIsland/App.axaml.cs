@@ -1226,7 +1226,7 @@ public partial class App : AppBase, IAppHost
         {
             return;
         }
-        _ = Dispatcher.UIThread.InvokeAsync(() =>
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
         {
             // 档案加载失败时，主服务尚未初始化，退出时不能为执行清理而创建它们。
             var partial = CurrentLifetime < Core.Enums.ApplicationLifetime.StartingOnline || _isProfileLoadFailed;
@@ -1242,7 +1242,17 @@ public partial class App : AppBase, IAppHost
                 if (!partial)
                 {
                     IAppHost.Host?.Services.GetService<ILessonsService>()?.StopMainTimer();
-                    IAppHost.Host?.StopAsync(TimeSpan.FromSeconds(5));
+                    if (IAppHost.Host != null)
+                    {
+                        try
+                        {
+                            await IAppHost.Host.StopAsync(TimeSpan.FromSeconds(5));
+                        }
+                        catch (Exception e)
+                        {
+                            Logger?.LogError(e, "停止宿主时发生异常");
+                        }
+                    }
                     IAppHost.Host?.Services.GetService<SettingsService>()?.SaveSettings("停止当前应用程序。");
                     IAppHost.Host?.Services.GetService<IAutomationService>()?.SaveConfig("停止当前应用程序。");
                     IAppHost.Host?.Services.GetService<IProfileService>()?.SaveProfile();
