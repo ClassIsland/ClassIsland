@@ -17,11 +17,10 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
     private const int PwstrCapcity = 256;
 
     private static List<HWINEVENTHOOK> _hooks = [];
-    private static bool _hooksUnhooked = false;
     private static readonly object _hookLock = new();
 
     private static WINEVENTPROC? _eventProc;
-    
+
     private List<EventHandler<ForegroundWindowChangedEventArgs>> _changedEventHandlers = [];
 
     private bool _isMoving = false;
@@ -32,8 +31,10 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
     {
         lock (_hookLock)
         {
-            if (_hooksUnhooked)
+            if (_hooks.Count == 0 && _eventProc == null && _changedEventHandlers.Count == 0)
+            {
                 return;
+            }
 
             for (int i = 0; i < _hooks.Count; i++)
             {
@@ -45,37 +46,38 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
                 _hooks[i] = default;
             }
             _hooks.Clear();
-            _hooksUnhooked = true;
             _eventProc = null;
+            _changedEventHandlers.Clear();
             GC.SuppressFinalize(this);
         }
     }
-    
+
     private void InitEventHook()
     {
         lock (_hookLock)
         {
-            if (_hooksUnhooked)
+            if (_hooks.Count > 0)
             {
                 return;
             }
-        }
-        _eventProc = PfnWinEventProc;
-        uint[] events = [EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZESTART,
-            EVENT_SYSTEM_MINIMIZEEND, EVENT_OBJECT_LOCATIONCHANGE];
-        foreach (var i in events)
-        {
-            var flags = WINEVENT_OUTOFCONTEXT;
-            if (i == EVENT_OBJECT_LOCATIONCHANGE)
+
+            _eventProc = PfnWinEventProc;
+            uint[] events = [EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZESTART,
+                EVENT_SYSTEM_MINIMIZEEND, EVENT_OBJECT_LOCATIONCHANGE];
+            foreach (var i in events)
             {
-                flags |= WINEVENT_SKIPOWNPROCESS;
+                var flags = WINEVENT_OUTOFCONTEXT;
+                if (i == EVENT_OBJECT_LOCATIONCHANGE)
+                {
+                    flags |= WINEVENT_SKIPOWNPROCESS;
+                }
+                var hook = SetWinEventHook(
+                    i, i,
+                    HMODULE.Null, _eventProc,
+                    0, 0,
+                    flags);
+                _hooks.Add(hook);
             }
-            var hook = SetWinEventHook(
-                i, i,
-                HMODULE.Null, _eventProc,
-                0, 0,
-                flags);
-            _hooks.Add(hook);
         }
     }
     
@@ -112,7 +114,7 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
         var foregroundWindow = ForegroundWindowHandle = currentForeground;
         Dispatcher.UIThread.Invoke(() =>
         {
-            foreach (var handler in _changedEventHandlers)
+            foreach (var handler in _changedEventHandlers.ToArray())
             {
                 handler.Invoke(this, new ForegroundWindowChangedEventArgs(foregroundWindow));
             }
@@ -208,11 +210,11 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
 
     public void RegisterForegroundWindowChangedEvent(EventHandler<ForegroundWindowChangedEventArgs> handler)
     {
-        if (_hooks.Count <= 0 && !_hooksUnhooked)
+        InitEventHook();
+        if (!_changedEventHandlers.Contains(handler))
         {
-            InitEventHook();
+            _changedEventHandlers.Add(handler);
         }
-        _changedEventHandlers.Add(handler);
     }
 
     public void UnregisterForegroundWindowChangedEvent(EventHandler<ForegroundWindowChangedEventArgs> handler)
@@ -225,9 +227,8 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
         var pClassName = NativeHelpers.BuildPWSTR(PwstrCapcity, out var nClassName);
         try
         {
-            _ = GetWindowText((HWND)handle, pClassName, PwstrCapcity - 1);
-            var className = pClassName.ToString();
-            return className;
+            var length = GetWindowText((HWND)handle, pClassName, PwstrCapcity - 1);
+            return length > 0 ? pClassName.ToString() : string.Empty;
         }
         finally
         {
@@ -240,9 +241,8 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
         var pClassName = NativeHelpers.BuildPWSTR(PwstrCapcity, out var nClassName);
         try
         {
-            _ = GetClassName((HWND)handle, pClassName, PwstrCapcity - 1);
-            var className = pClassName.ToString();
-            return className;
+            var length = GetClassName((HWND)handle, pClassName, PwstrCapcity - 1);
+            return length > 0 ? pClassName.ToString() : string.Empty;
         }
         finally
         {
@@ -271,8 +271,8 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
         var pClassName = NativeHelpers.BuildPWSTR(PwstrCapcity, out var nClassName);
         try
         {
-            GetClassName(win, pClassName, PwstrCapcity - 1);
-            var className = pClassName.ToString();
+            var length = GetClassName(win, pClassName, PwstrCapcity - 1);
+            var className = length > 0 ? pClassName.ToString() : string.Empty;
             if (className is "WorkerW" or "Progman")
             {
                 return false;
@@ -297,8 +297,8 @@ public class WindowPlatformService : IWindowPlatformService, IDisposable
         var pClassName = NativeHelpers.BuildPWSTR(PwstrCapcity, out var nClassName);
         try
         {
-            GetClassName(win, pClassName, PwstrCapcity - 1);
-            var className = pClassName.ToString();
+            var length = GetClassName(win, pClassName, PwstrCapcity - 1);
+            var className = length > 0 ? pClassName.ToString() : string.Empty;
             //Debug.WriteLine(Process.GetProcessById(pid).ProcessName);
             if (className is "WorkerW" or "Progman")
             {

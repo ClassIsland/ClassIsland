@@ -31,6 +31,8 @@ public class GptSoVitsService : ISpeechService
 {
     public static readonly string GPTSoVITSCacheFolderPath = Path.Combine(CommonDirectories.AppCacheFolderPath, "GPTSoVITS");
 
+    private static readonly HttpClient TtsHttpClient = new();
+
     public IAudioService AudioService { get; }
     private ILogger<GptSoVitsService> Logger { get; }
 
@@ -107,8 +109,8 @@ public class GptSoVitsService : ISpeechService
 
     private async Task<bool> GenerateSpeechAsync(string text, string filePath, CancellationToken cancellationToken)
     {
-        var httpClient = new HttpClient();
         var settings = SettingsService.Settings.GptSoVitsSpeechSettings;
+        string? apiSignature = null;
 
         if (settings.IsInternal && GptSovitsSecrets.IsSecretsFilled)
         {
@@ -121,9 +123,8 @@ public class GptSoVitsService : ISpeechService
                 Timestamp = Convert.ToInt64(ts.TotalMilliseconds)
             };
             var sign = await pgp.SignAsync(JsonSerializer.Serialize(signData));
-            httpClient.DefaultRequestHeaders.Add("X-ClassIsland-ApiSignature", Convert.ToBase64String(Encoding.UTF8.GetBytes(sign)));
+            apiSignature = Convert.ToBase64String(Encoding.UTF8.GetBytes(sign));
         }
-        httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ClassIsland", AppBase.AppVersion));
         var serverIp = settings.GptSoVitsServerIp;
         var port = settings.GptSoVitsPort;
 
@@ -146,7 +147,13 @@ public class GptSoVitsService : ISpeechService
         try
         {
             Logger.LogDebug("发送 TTS 请求到：{RequestUri}", requestUri);
-            using var response = await httpClient.GetAsync(requestUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
+            if (apiSignature != null)
+            {
+                request.Headers.Add("X-ClassIsland-ApiSignature", apiSignature);
+            }
+            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("ClassIsland", AppBase.AppVersion));
+            using var response = await TtsHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if (response.IsSuccessStatusCode)
             {
                 await using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
