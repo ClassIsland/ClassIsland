@@ -133,6 +133,7 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
         PresentingContent = content;
         PseudoClasses.Set(":has-settings", Settings.AssociatedComponentInfo.SettingsType != null);
         PseudoClasses.Set(":container", Settings.AssociatedComponentInfo.IsComponentContainer);
+        UpdateVisibilityState();
         UpdateTheme();
         if (isInit)
         {
@@ -302,37 +303,26 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
         RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
         if (HideOnRule)
         {
-            CheckHideRule();
             RulesetService.StatusUpdated += RulesetServiceOnStatusUpdated;
         }
-        else
-        {
-            RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
-            IsVisibleInternal = true;
-        }
-        UpdateComponentHidState();
+        UpdateVisibilityState();
     }
 
     private void RulesetServiceOnStatusUpdated(object? sender, EventArgs e)
     {
-        CheckHideRule();
-        UpdateComponentHidState();
+        UpdateVisibilityState();
     }
 
-    private void CheckHideRule()
+    private void UpdateVisibilityState()
     {
-        if (!HideOnRule)
-        {
-            return;
-        }
-        if (HidingRules != null && RulesetService.IsRulesetSatisfied(HidingRules))
-        {
-            IsVisibleInternal = false;
-        }
-        else
+        if (IsPresentingSettings)
         {
             IsVisibleInternal = true;
+            return;
         }
+        var hiddenByRule = HideOnRule && HidingRules != null && RulesetService.IsRulesetSatisfied(HidingRules);
+        IsVisibleInternal = !hiddenByRule;
+        UpdateComponentHidState();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -358,6 +348,10 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
 
     private void UpdateComponentHidState()
     {
+        if (IsPresentingSettings)
+        {
+            return;
+        }
         var visibleStatePrev = Settings?.IsVisible;
         _isAllComponentsHid = Settings?.Children != null && Settings.Children.FirstOrDefault(x => x.IsVisible) == null;
         if (Settings != null) Settings.IsVisible = IsVisibleInternal && !_isAllComponentsHid;
