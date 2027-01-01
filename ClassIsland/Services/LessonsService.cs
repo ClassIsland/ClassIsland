@@ -356,7 +356,26 @@ public class LessonsService : ObservableRecipient, ILessonsService
             return false;
         }
 
-        return NextClassSubject == subject;
+        var now = ExactTimeService.GetCurrentLocalDateTime().TimeOfDay;
+        var layout = CurrentClassPlan?.TimeLayout;
+        if (layout == null)
+        {
+            return false;
+        }
+        var nextClassTimeItem = layout.Layouts.FirstOrDefault(i =>
+            i.TimeType == 0 &&
+            i.StartTime > now);
+        if (nextClassTimeItem == null)
+        {
+            return false;
+        }
+        var i0 = GetClassIndex(layout.Layouts.IndexOf(nextClassTimeItem));
+        if (i0 >= 0 && CurrentClassPlan?.Classes.Count > i0 &&
+            Profile.Subjects.TryGetValue(CurrentClassPlan.Classes[i0].SubjectId, out var nextSubject))
+        {
+            return nextSubject == subject;
+        }
+        return false;
     }
 
     private bool TimeStateHandler(object? settings)
