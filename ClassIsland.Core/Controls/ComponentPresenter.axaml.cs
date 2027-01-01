@@ -331,6 +331,11 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
 
     private void UpdateVisibilityState()
     {
+        if (IsPresentingSettings)
+        {
+            IsVisibleInternal = true;
+            return;
+        }
         var hiddenByRule = HideOnRule && HidingRules != null && RulesetService.IsRulesetSatisfied(HidingRules);
         var hiddenByPlugin = Settings != null && ComponentsService.IsComponentHiddenByPlugin(Settings);
         IsVisibleInternal = !hiddenByRule && !hiddenByPlugin;
@@ -360,6 +365,10 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
 
     private void UpdateComponentHidState()
     {
+        if (IsPresentingSettings)
+        {
+            return;
+        }
         var visibleStatePrev = Settings?.IsVisible;
         _isAllComponentsHid = Settings?.Children != null && Settings.Children.FirstOrDefault(x => x.IsVisible) == null;
         if (Settings != null) Settings.IsVisible = IsVisibleInternal && !_isAllComponentsHid;

@@ -1246,7 +1246,15 @@ public partial class App : AppBase, IAppHost
                     {
                         try
                         {
-                            await IAppHost.Host.StopAsync(TimeSpan.FromSeconds(5));
+                            var stopTask = IAppHost.Host.StopAsync(TimeSpan.FromSeconds(5));
+                            if (await Task.WhenAny(stopTask, Task.Delay(TimeSpan.FromSeconds(6))) == stopTask)
+                            {
+                                await stopTask;
+                            }
+                            else
+                            {
+                                Logger?.LogWarning("等待宿主停止超时，继续执行退出清理");
+                            }
                         }
                         catch (Exception e)
                         {
