@@ -300,12 +300,18 @@ public class MainWindowLine : ContentControl, INotificationConsumer
 
     private ObservableCollection<ComponentSettings>? _prevSubscription;
 
+    static MainWindowLine()
+    {
+        // 类处理器必须只注册一次（静态委托不捕获实例）。若在实例构造函数中注册，
+        // 每个实例的委托都会永久挂在静态 RoutedEvent 上，已卸载的行无法回收（#2080）。
+        ComponentPresenter.ComponentVisibilityChangedEvent.AddClassHandler<MainWindowLine>(
+            static (line, args) => line.UpdateVisibilityState(args), RoutingStrategies.Bubble);
+    }
+
     public MainWindowLine()
     {
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        ComponentPresenter.ComponentVisibilityChangedEvent.AddClassHandler(typeof(MainWindowLine), 
-            UpdateVisibilityState, RoutingStrategies.Bubble);
         this.GetObservable(HidingRulesProperty).Subscribe(new AnonymousObserver<Core.Models.Ruleset.Ruleset?>(_ => UpdateRuleState()));
         this.GetObservable(HideOnRuleProperty).Subscribe(new AnonymousObserver<bool>(_ => UpdateRuleState()));
         this.GetObservable(WindowDockingLocationProperty)
@@ -346,14 +352,17 @@ public class MainWindowLine : ContentControl, INotificationConsumer
     }
     private void UpdateRuleState()
     {
+        RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
         if (HideOnRule)
         {
             CheckHideRule();
-            RulesetService.StatusUpdated += RulesetServiceOnStatusUpdated;
+            if (IsLoaded)
+            {
+                RulesetService.StatusUpdated += RulesetServiceOnStatusUpdated;
+            }
         }
         else
         {
-            RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
             IsVisibleInternal = true;
         }
         UpdateHiddenState();
@@ -421,7 +430,7 @@ public class MainWindowLine : ContentControl, INotificationConsumer
         PseudoClasses.Set(":dock-bottom", WindowDockingLocation is 3 or 4 or 5);
     }
 
-    private void UpdateVisibilityState(object? sender, RoutedEventArgs args)
+    private void UpdateVisibilityState(RoutedEventArgs args)
     {
         UpdateHiddenState();
         RaiseEvent(new RoutedEventArgs(LineVisibilityChangedEvent));
@@ -446,12 +455,14 @@ public class MainWindowLine : ContentControl, INotificationConsumer
         }
         
         UpdateStyles();
+        UpdateRuleState();
         _isLoadCompleted = true;
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
         _isUnloading = true;
+        RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
         MainWindow.MousePosChanged -= MainWindowOnMousePosChanged;
         MainWindow.RawInputEvent -= MainWindowOnRawInputEvent;
         MainWindow.MainWindowAnimationEvent -= MainWindowOnMainWindowAnimationEvent;

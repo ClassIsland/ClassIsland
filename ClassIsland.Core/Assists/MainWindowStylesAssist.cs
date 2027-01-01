@@ -57,4 +57,24 @@ public class MainWindowStylesAssist
 
     public static void SetMainWindowInEditMode(Control obj, bool value) => obj.SetValue(MainWindowInEditModeProperty, value);
     public static bool GetMainWindowInEditMode(Control obj) => obj.GetValue(MainWindowInEditModeProperty);
+
+    // 以下属性由主窗口设置并通过属性继承向下传递，代替子树内绑定到主窗口的祖先绑定 (RelativeSource AncestorType)。
+    // 祖先绑定会为每个绑定的控件创建 VisualLocator 追踪器，布局切换重建控件树时这些追踪器会阻止旧控件被回收 (见 #2080)。
+    public static readonly AttachedProperty<int> WindowDockingLocationProperty =
+        AvaloniaProperty.RegisterAttached<MainWindowStylesAssist, Control, int>("WindowDockingLocation", inherits: true);
+
+    public static void SetWindowDockingLocation(Control obj, int value) => obj.SetValue(WindowDockingLocationProperty, value);
+    public static int GetWindowDockingLocation(Control obj) => obj.GetValue(WindowDockingLocationProperty);
+
+    public static readonly AttachedProperty<string?> LastStoryboardNameProperty =
+        AvaloniaProperty.RegisterAttached<MainWindowStylesAssist, Control, string?>("LastStoryboardName", inherits: true);
+
+    public static void SetLastStoryboardName(Control obj, string? value) => obj.SetValue(LastStoryboardNameProperty, value);
+    public static string? GetLastStoryboardName(Control obj) => obj.GetValue(LastStoryboardNameProperty);
+
+    public static readonly AttachedProperty<bool> IsOverlayOpenedProperty =
+        AvaloniaProperty.RegisterAttached<MainWindowStylesAssist, Control, bool>("IsOverlayOpened", inherits: true);
+
+    public static void SetIsOverlayOpened(Control obj, bool value) => obj.SetValue(IsOverlayOpenedProperty, value);
+    public static bool GetIsOverlayOpened(Control obj) => obj.GetValue(IsOverlayOpenedProperty);
 }

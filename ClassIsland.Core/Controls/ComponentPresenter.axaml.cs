@@ -75,6 +75,8 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
 
     private bool _isAllComponentsHid;
 
+    private bool _attachedToVisualTree = false;
+
     public static readonly RoutedEvent<RoutedEventArgs> ComponentVisibilityChangedEvent =
         RoutedEvent.Register<ComponentPresenter, RoutedEventArgs>(nameof(ComponentVisibilityChanged),
             RoutingStrategies.Bubble);
@@ -258,23 +260,35 @@ public partial class ComponentPresenter : UserControl, INotifyPropertyChanged
         this.GetObservable(IsOnMainWindowProperty).Subscribe(new AnonymousObserver<bool>(_ => UpdateTheme()));
         this.GetObservable(HideOnRuleProperty).Subscribe(new AnonymousObserver<bool>(_ => UpdateWindowRuleState()));
         AttachedToVisualTree += OnAttachedToVisualTree;
+        DetachedFromVisualTree += OnDetachedFromVisualTree;
     }
 
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         PlayFadeInAnimation(this);
+        _attachedToVisualTree = true;
+        UpdateWindowRuleState();
+    }
+
+    private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        _attachedToVisualTree = false;
+        RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
     }
 
     private void UpdateWindowRuleState()
     {
+        RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
         if (HideOnRule)
         {
             CheckHideRule();
-            RulesetService.StatusUpdated += RulesetServiceOnStatusUpdated;
+            if (_attachedToVisualTree)
+            {
+                RulesetService.StatusUpdated += RulesetServiceOnStatusUpdated;
+            }
         }
         else
         {
-            RulesetService.StatusUpdated -= RulesetServiceOnStatusUpdated;
             IsVisibleInternal = true;
         }
         UpdateComponentHidState();
