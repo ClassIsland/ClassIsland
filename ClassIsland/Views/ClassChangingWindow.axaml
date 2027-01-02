@@ -13,6 +13,7 @@
         xmlns:system="clr-namespace:System;assembly=System.Runtime"
         xmlns:controls2="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
         xmlns:profile="clr-namespace:ClassIsland.Shared.Models.Profile;assembly=ClassIsland.Shared"
+        xmlns:profile1="clr-namespace:ClassIsland.Models.Profile"
         mc:Ignorable="d"
         Header="换课"
         HostHeight="250" HostWidth="600"
@@ -111,11 +112,12 @@
                                     <ComboBox HorizontalAlignment="Left"
                                               MinWidth="100"
                                               VerticalAlignment="Center"
-                                              ItemsSource="{Binding ViewModel.Subjects.List, UpdateSourceTrigger=PropertyChanged}"
+                                              Classes="subject-selection"
+                                              ItemsSource="{Binding ViewModel.SubjectSelections.Items}"
                                               SelectedValueBinding="{Binding Key}"
                                               SelectedValue="{Binding ViewModel.TargetSubjectIndex}">
                                         <ComboBox.ItemTemplate>
-                                            <DataTemplate>
+                                            <DataTemplate DataType="profile1:SubjectSelectionItem">
                                                 <TextBlock Text="{Binding Value.Name}" />
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>

@@ -15,6 +15,7 @@ using Avalonia.VisualTree;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.ComponentModels;
 using ClassIsland.Models;
+using ClassIsland.Models.Profile;
 using ClassIsland.Services;
 using ClassIsland.Shared;
 using ClassIsland.Shared.Models.Profile;
@@ -194,6 +195,7 @@ public partial class ScheduleDataGrid : TemplatedControl
         AddHandler(ScheduleDataGridCellControl.ScheduleDataGridSelectionChangedEvent, DataGridWeekSchedule_OnScheduleDataGridSelectionChanged, RoutingStrategies.Bubble);
         SetValue(ScheduleDataGridCellControl.SubjectsListProperty,
             new SyncDictionaryList<Guid, Subject>(ProfileService.Profile.Subjects, Guid.NewGuid));
+        SetValue(ScheduleDataGridCellControl.SubjectSelectionsProperty, new SubjectSelectionList(ProfileService.Profile));
         SetValue(TimeLayoutsProperty,
             new SyncDictionaryList<Guid, TimeLayout>(ProfileService.Profile.TimeLayouts, Guid.NewGuid));
         SetValue(ClassPlansProperty,
@@ -537,6 +539,7 @@ public partial class ScheduleDataGrid : TemplatedControl
         _selectedDateObserver.Dispose();
         _selectedClassInfoIndexObserver.Dispose();
         ScheduleDataGridCellControl.GetSubjectsList(this).Dispose();
+        ScheduleDataGridCellControl.GetSubjectSelections(this).Dispose();
         GetTimeLayouts(this).Dispose();
         GetClassPlans(this).Dispose();
         CreateClassPlanEvent = null;

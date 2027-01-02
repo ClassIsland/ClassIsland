@@ -124,6 +124,7 @@ public partial class ProfileService : IProfileService, INotifyPropertyChanged
                 var subjectOld = File.Exists(ManagementSubjectsPath) ? ReadProfile(ManagementSubjectsPath) : new Profile();
                 var subjectNew = subjects = await DownloadManagementProfileAsync(ManagementService.Manifest.SubjectsSource.Value!);
                 MergeDictionary(profile.Subjects, subjectOld.Subjects, subjectNew.Subjects);
+                MergeDictionary(profile.SubjectGroups, subjectOld.SubjectGroups, subjectNew.SubjectGroups);
                 spanDownload?.Finish();
             }
 
@@ -151,6 +152,7 @@ public partial class ProfileService : IProfileService, INotifyPropertyChanged
 
         //Profile = ConfigureFileHelper.CopyObject(Profile);
         profile.Subjects = CopyObject(profile.Subjects);
+        profile.SubjectGroups = CopyObject(profile.SubjectGroups);
         profile.TimeLayouts = CopyObject(profile.TimeLayouts);
         profile.ClassPlans = CopyObject(profile.ClassPlans);
         profile.RefreshTimeLayouts();
@@ -228,6 +230,8 @@ public partial class ProfileService : IProfileService, INotifyPropertyChanged
         Profile.ClassPlans.CollectionChanged += (sender, args) => AuditProfileChangeEvent(AuditEvents.ClassPlanUpdated, args);
         Profile.TimeLayouts.CollectionChanged += (sender, args) => AuditProfileChangeEvent(AuditEvents.TimeLayoutUpdated, args);
         Profile.Subjects.CollectionChanged += (sender, args) => AuditProfileChangeEvent(AuditEvents.SubjectUpdated, args);
+        // 审计事件类型是与集控服务端共享的协议，没有单独的分组事件，因此归入科目更新。
+        Profile.SubjectGroups.CollectionChanged += (sender, args) => AuditProfileChangeEvent(AuditEvents.SubjectUpdated, args);
         spanLoadingProfile?.Finish();
     }
 
@@ -255,6 +259,8 @@ public partial class ProfileService : IProfileService, INotifyPropertyChanged
                     KeyValuePair<Guid, ClassPlan> cp => cp.Key.ToString(),
                     KeyValuePair<Guid, TimeLayout> tl => tl.Key.ToString(),
                     KeyValuePair<Guid, Subject> s => s.Key.ToString(),
+                    KeyValuePair<Guid, SubjectGroup> g => g.Key.ToString(),
+                    null => "", // Reset 事件不携带具体项目
                     _ => throw new ArgumentOutOfRangeException()
                 },
             });
@@ -517,6 +523,7 @@ public partial class ProfileService : IProfileService, INotifyPropertyChanged
             var json = AssetLoader.ReadAllText(new Uri($"avares://ClassIsland/Assets/ProfileTemplates/{templateName}"));
             var template = JsonSerializer.Deserialize<Profile>(json)!;
             profile.Subjects = CopyObject(template.Subjects);
+            profile.SubjectGroups = CopyObject(template.SubjectGroups);
             profile.TimeLayouts = CopyObject(template.TimeLayouts);
             profile.ClassPlans = CopyObject(template.ClassPlans);
             profile.ScheduleItems = CopyObject(template.ScheduleItems);

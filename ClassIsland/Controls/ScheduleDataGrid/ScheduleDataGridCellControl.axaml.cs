@@ -11,6 +11,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.ComponentModels;
+using ClassIsland.Models.Profile;
 using ClassIsland.Shared;
 using ClassIsland.Shared.ComponentModels;
 using ClassIsland.Shared.Models.Profile;
@@ -64,11 +65,18 @@ public class ScheduleDataGridCellControl : TemplatedControl
     public static void SetSubjects(Control obj, ObservableOrderedDictionary<Guid, Subject> value) => obj.SetValue(SubjectsProperty, value);
     public static ObservableOrderedDictionary<Guid, Subject> GetSubjects(Control obj) => obj.GetValue(SubjectsProperty);
 
+    // 科目选择已改用 SubjectSelections，保留此属性以兼容引用它的外部样式和插件。
     public static readonly AttachedProperty<SyncDictionaryList<Guid, Subject>> SubjectsListProperty =
         AvaloniaProperty.RegisterAttached<ScheduleDataGridCellControl, Control, SyncDictionaryList<Guid, Subject>>("SubjectsList", inherits: true);
 
     public static void SetSubjectsList(Control obj, SyncDictionaryList<Guid, Subject> value) => obj.SetValue(SubjectsListProperty, value);
     public static SyncDictionaryList<Guid, Subject> GetSubjectsList(Control obj) => obj.GetValue(SubjectsListProperty);
+
+    public static readonly AttachedProperty<SubjectSelectionList> SubjectSelectionsProperty =
+        AvaloniaProperty.RegisterAttached<ScheduleDataGridCellControl, Control, SubjectSelectionList>("SubjectSelections", inherits: true);
+
+    public static void SetSubjectSelections(Control obj, SubjectSelectionList value) => obj.SetValue(SubjectSelectionsProperty, value);
+    public static SubjectSelectionList GetSubjectSelections(Control obj) => obj.GetValue(SubjectSelectionsProperty);
 
     public static readonly RoutedEvent<ScheduleDataGridSelectionChangedEventArgs>
         ScheduleDataGridSelectionChangedEvent =

@@ -18,6 +18,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Labs.Input;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ClassIsland.Controls.ScheduleDataGrid;
@@ -885,9 +886,9 @@ public partial class ProfileSettingsWindow : ViewBase
     
     private void InputElementSubjectItem_OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (ViewModel.SelectedClassInfo != null && sender is Border { DataContext: KeyValuePair<Guid, Subject> kvp })
+        if (ViewModel.SelectedClassInfo != null && sender is Border { DataContext: SubjectSelectionItem item })
         {
-            ViewModel.SelectedClassInfo.SubjectId = kvp.Key;
+            ViewModel.SelectedClassInfo.SubjectId = item.Key;
         }
         
     }
@@ -1798,7 +1799,10 @@ public partial class ProfileSettingsWindow : ViewBase
         DataGridSubjects.CancelEdit();
         var wasReadOnly = DataGridSubjects.IsReadOnly;
         DataGridSubjects.IsReadOnly = true;
-        var subject = new KeyValuePair<Guid, Subject>(Guid.NewGuid(), new Subject());
+        var subject = new KeyValuePair<Guid, Subject>(Guid.NewGuid(), new Subject
+        {
+            GroupId = ViewModel.SelectedSubjectGroup == null ? Guid.Empty : ViewModel.SelectedSubjectGroupId
+        });
         try
         {
             ViewModel.Subjects.List.Add(subject);
@@ -1894,6 +1898,100 @@ public partial class ProfileSettingsWindow : ViewBase
         this.ShowToast(toastMessage);
         DataGridSubjects.IsReadOnly = wasReadOnly;
     }
+
+    private async void ButtonAddSubjectGroup_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var textBox = new TextBox();
+        var result = await new FAContentDialog()
+        {
+            Title = "新建科目分组",
+            Content = new Field()
+            {
+                Content = textBox,
+                Label = "分组名称"
+            },
+            DefaultButton = FAContentDialogButton.Primary,
+            PrimaryButtonText = "新建",
+            SecondaryButtonText = "取消"
+        }.ShowAsyncAuto();
+
+        if (result != FAContentDialogResult.Primary || string.IsNullOrWhiteSpace(textBox.Text))
+        {
+            return;
+        }
+
+        var id = Guid.NewGuid();
+        ViewModel.ProfileService.Profile.SubjectGroups.Add(id, new SubjectGroup
+        {
+            Name = textBox.Text.Trim()
+        });
+        ViewModel.SelectedSubjectGroupId = id;
+    }
+
+    private async void MenuItemApplySubjectGroupPreset_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: SubjectGroupPreset preset })
+        {
+            return;
+        }
+
+        var result = await ContentDialogHelper.ShowConfirmationDialog(
+            "应用分科预设",
+            "应用预设会覆盖当前全部科目分组，并按已有科目名称重新分组；未匹配的科目会保留在未分组。是否继续？",
+            positiveText: "应用预设");
+        if (!result)
+        {
+            return;
+        }
+
+        preset.Apply(ViewModel.ProfileService.Profile);
+        ViewModel.SelectedSubjectGroupId = ProfileSettingsViewModel.AllSubjectGroupId;
+    }
+
+    private void ButtonEditSubjectGroupInfo_OnClick(object? sender, RoutedEventArgs e)
+    {
+        OpenDrawer("SubjectGroupInfoEditor");
+    }
+
+    private async void ButtonDeleteSubjectGroup_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedSubjectGroup is not { } group)
+        {
+            return;
+        }
+
+        var id = ViewModel.SelectedSubjectGroupId;
+        var result = await ContentDialogHelper.ShowConfirmationDialog(
+            "删除科目分组",
+            $"删除“{group.Name}”后，其中的科目会移动到未分组。是否继续？",
+            positiveText: "删除");
+        if (!result)
+        {
+            return;
+        }
+
+        ViewModel.ProfileService.Profile.DeleteSubjectGroup(id);
+        ViewModel.SelectedSubjectGroupId = Guid.Empty;
+    }
+
+    private void CheckBoxSubjectGroupDefaultColor_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedSubjectGroup is not { } group || sender is not CheckBox checkBox)
+        {
+            return;
+        }
+
+        group.Color = checkBox.IsChecked == true
+            ? ""
+            : GetSubjectGroupDefaultColor().ToString();
+    }
+
+    private Color GetSubjectGroupDefaultColor() =>
+        this.TryFindResource("AccentTextFillColorPrimaryBrush", ActualThemeVariant, out var resource)
+        && resource is ISolidColorBrush brush
+            ? brush.Color
+            : Colors.DodgerBlue;
+
     #endregion
 
     #region ClassPlanAdjustment

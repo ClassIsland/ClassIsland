@@ -185,6 +185,7 @@ public partial class Settings : ObservableRecipient, ILessonControlSettings, INo
     private bool _isMigratedFromv14 = false;
     private DateTime _lastRefreshPluginSourceTime = DateTime.MinValue;
     private bool _isProfileEditorClassInfoSubjectAutoMoveNextEnabled = true;
+    private bool _isProfileEditorSubjectGroupRowModeEnabled = false;
     private double _notificationSoundVolume = 1.0;
     private double _radiusX = 8.0;
     private double _radiusY = 8.0;
@@ -2655,6 +2656,17 @@ public partial class Settings : ObservableRecipient, ILessonControlSettings, INo
         {
             if (value == _isProfileEditorClassInfoSubjectAutoMoveNextEnabled) return;
             _isProfileEditorClassInfoSubjectAutoMoveNextEnabled = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsProfileEditorSubjectGroupRowModeEnabled
+    {
+        get => _isProfileEditorSubjectGroupRowModeEnabled;
+        set
+        {
+            if (value == _isProfileEditorSubjectGroupRowModeEnabled) return;
+            _isProfileEditorSubjectGroupRowModeEnabled = value;
             OnPropertyChanged();
         }
     }

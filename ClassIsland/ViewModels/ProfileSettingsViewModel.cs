@@ -46,6 +46,7 @@ public partial class ProfileSettingsViewModel : ObservableRecipient
     public SyncDictionaryList<Guid, ClassPlan> ClassPlans { get; }
     public SyncDictionaryList<Guid, TimeLayout> TimeLayouts { get; }
     public SyncDictionaryList<Guid, Subject> Subjects { get; }
+    // 科目选择已改用 ScheduleItemSubjectSelections，保留此属性以兼容已有的绑定。
     public SyncDictionaryList<Guid, Subject> ScheduleItemSubjects { get; }
 
     public SyncDictionaryList<Guid, ClassPlanGroup> ClassPlanGroups { get; }
@@ -166,6 +167,12 @@ public partial class ProfileSettingsViewModel : ObservableRecipient
             ProfileService.Profile.Subjects,
             Guid.NewGuid,
             new KeyValuePair<Guid, Subject>(Guid.Empty, new Subject { Name = "未指定科目" }));
+        SubjectGroups = new SyncDictionaryList<Guid, SubjectGroup>(
+            ProfileService.Profile.SubjectGroups,
+            Guid.NewGuid,
+            new KeyValuePair<Guid, SubjectGroup>(Guid.Empty, SubjectGroup.Ungrouped));
+        SubjectSelections = new SubjectSelectionList(ProfileService.Profile);
+        ScheduleItemSubjectSelections = new SubjectSelectionList(ProfileService.Profile, ScheduleItemSubjects.DefaultValue?.Value);
         ClassPlanGroups =
             new SyncDictionaryList<Guid, ClassPlanGroup>(ProfileService.Profile.ClassPlanGroups, Guid.NewGuid);
         OrderedSchedules =
@@ -218,6 +225,7 @@ public partial class ProfileSettingsViewModel : ObservableRecipient
 
         PropertyChanged += OnViewModelPropertyChanged;
         InitializeScheduleWeek();
+        InitializeSubjectGroups();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -368,6 +376,9 @@ public partial class ProfileSettingsViewModel : ObservableRecipient
         TimeLayouts.Dispose();
         Subjects.Dispose();
         ScheduleItemSubjects.Dispose();
+        SubjectGroups.Dispose();
+        SubjectSelections.Dispose();
+        ScheduleItemSubjectSelections.Dispose();
         ClassPlanGroups.Dispose();
         OrderedSchedules.Dispose();
         ScheduleItems.Dispose();

@@ -3,6 +3,7 @@
         xmlns:ci="http://classisland.tech/schemas/xaml/core"
         xmlns:system="clr-namespace:System;assembly=System.Runtime"
         xmlns:profile="clr-namespace:ClassIsland.Shared.Models.Profile;assembly=ClassIsland.Shared"
+        xmlns:profile1="clr-namespace:ClassIsland.Models.Profile"
         xmlns:scheduleDataGrid="using:ClassIsland.Controls.ScheduleDataGrid"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:controls="using:ClassIsland.Controls">
@@ -73,7 +74,7 @@
                                 <Style Selector="Popup[IsOpen=True] ListBox#PART_InnerListBox">
                                     <Setter Property="ItemsSource">
                                         <Binding
-                                            Path="$self.(scheduleDataGrid:ScheduleDataGridCellControl.SubjectsList).List"
+                                            Path="$self.(scheduleDataGrid:ScheduleDataGridCellControl.SubjectSelections).Items"
                                             x:CompileBindings="True"
                                             RelativeSource="{RelativeSource TemplatedParent}" />
                                     </Setter>
@@ -87,6 +88,7 @@
                                 <Border Classes="popup-bg no-bg">
                                     <ListBox
                                         x:Name="PART_InnerListBox"
+                                        Classes="subject-selection"
                                         Grid.Row="0" MaxHeight="400" MaxWidth="250"
                                         Margin="-8"
                                         SelectedValueBinding="{Binding Key}">
@@ -98,11 +100,11 @@
                                         </ListBox.Styles>
                                         <ListBox.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel Classes="animated-resize" />
+                                                <controls:SubjectSelectionWrapPanel Classes="animated-resize" />
                                             </ItemsPanelTemplate>
                                         </ListBox.ItemsPanel>
                                         <ListBox.ItemTemplate>
-                                            <DataTemplate>
+                                            <DataTemplate DataType="profile1:SubjectSelectionItem">
                                                 <Border Background="Transparent"
                                                         Padding="8">
                                                     <TextBlock Text="{Binding Value.Initial}"

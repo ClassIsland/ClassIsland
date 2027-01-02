@@ -1,0 +1,37 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:ClassIsland.Controls"
+        xmlns:converters="clr-namespace:ClassIsland.Converters">
+    <Styles.Resources>
+        <converters:SubjectColorBrushConverter x:Key="SubjectColorBrushConverter"/>
+    </Styles.Resources>
+
+    <Style Selector=":is(SelectingItemsControl).subject-selection">
+        <Setter Property="controls:SubjectSelectionAssist.RestoreSelection" Value="True"/>
+    </Style>
+
+    <!-- 分组标题没有 Key，禁用后不可选中 -->
+    <Style Selector=":is(ItemsControl).subject-selection > :is(ListBoxItem)">
+        <Setter Property="IsEnabled" Value="{Binding Key, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+    </Style>
+    <!-- 禁用的条目默认会变淡，列表本身可用时，分组标题应保持原有的颜色 -->
+    <Style Selector=":is(ItemsControl).subject-selection:not(:disabled) > :is(ListBoxItem):disabled">
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+
+    <Style Selector="TextBlock.subject-group-header">
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+        <Style Selector="^.ungrouped">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        </Style>
+        <Style Selector="^.custom-color">
+            <Setter Property="Foreground"
+                    Value="{Binding Group.Color, Converter={StaticResource SubjectColorBrushConverter}}"/>
+        </Style>
+    </Style>
+    <Style Selector="ListBox.subject-selection TextBlock.subject-group-header">
+        <Setter Property="Margin" Value="8"/>
+    </Style>
+</Styles>

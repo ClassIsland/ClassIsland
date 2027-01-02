@@ -2,6 +2,7 @@
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Core.Abstractions.Services.Management;
 using ClassIsland.Core.ComponentModels;
+using ClassIsland.Models.Profile;
 using ClassIsland.Services;
 using ClassIsland.Shared.Models.Profile;
 
@@ -30,7 +31,10 @@ public partial class ClassChangingViewModel : ObservableRecipient
 
     public IManagementService ManagementService { get; }
     
+    // 科目选择已改用 SubjectSelections，保留此属性以兼容已有的绑定。
     public SyncDictionaryList<Guid, Subject> Subjects { get; }
+
+    public SubjectSelectionList SubjectSelections { get; }
 
     public ClassChangingViewModel(IProfileService profileService, IManagementService managementService, SettingsService settingsService)
     {
@@ -39,6 +43,7 @@ public partial class ClassChangingViewModel : ObservableRecipient
         SettingsService = settingsService;
 
         Subjects = new SyncDictionaryList<Guid, Subject>(ProfileService.Profile.Subjects, Guid.NewGuid);
+        SubjectSelections = new SubjectSelectionList(ProfileService.Profile);
         this.ObservableForProperty(x => x.TargetSubjectIndex)
             .Subscribe(_ => UpdateCanCompleteClassChanging());
         this.ObservableForProperty(x => x.SwapModeTargetIndex)
