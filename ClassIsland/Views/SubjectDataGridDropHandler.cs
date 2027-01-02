@@ -40,6 +40,16 @@ public sealed class SubjectDataGridDropHandler : BaseDataGridDropHandler<KeyValu
             return false;
         }
 
-        return RunDropAction(dg, e, execute, sourceItem, targetItem, items);
+        if (!RunDropAction(dg, e, execute, sourceItem, targetItem, items))
+        {
+            return false;
+        }
+
+        if (execute)
+        {
+            // 表格可能只显示某个分组的科目，基类却按科目在完整列表中的位置选中行，需要改为选中被移动的科目。
+            dg.SelectedItem = sourceItem;
+        }
+        return true;
     }
 }

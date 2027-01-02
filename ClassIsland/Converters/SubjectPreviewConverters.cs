@@ -33,6 +33,16 @@ public class SubjectIconSourceConverter : IValueConverter
     }
 }
 
+public static class SubjectGroupColorConverters
+{
+    /// <summary>
+    /// 判断科目分组是否设置了有效的自定义标题颜色。未设置时标题跟随主题强调色。
+    /// </summary>
+    public static FuncValueConverter<string?, bool> IsCustomColor { get; } = new(x => Color.TryParse(x, out _));
+
+    public static FuncValueConverter<string?, bool> IsDefaultColor { get; } = new(x => !Color.TryParse(x, out _));
+}
+
 public class SubjectColorBrushConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

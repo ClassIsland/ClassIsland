@@ -17,6 +17,7 @@ public class Profile : ObservableRecipient
     private ObservableOrderedDictionary<Guid, TimeLayout> _timeLayouts = new();
     private ObservableOrderedDictionary<Guid, ClassPlan> _classPlans = new();
     private ObservableOrderedDictionary<Guid, Subject> _subjects = new();
+    private ObservableOrderedDictionary<Guid, SubjectGroup> _subjectGroups = new();
     private bool _isOverlayClassPlanEnabled = false;
     private Guid? _overlayClassPlanId = null;
     private Guid? _tempClassPlanId;
@@ -117,6 +118,21 @@ public class Profile : ObservableRecipient
         ClassPlanGroups.Remove(id);
     }
 
+    /// <summary>
+    /// 删除科目分组。删除后分组内的科目将变为未分组。
+    /// </summary>
+    /// <param name="id">要删除的科目分组GUID</param>
+    public void DeleteSubjectGroup(Guid id)
+    {
+        foreach (var i in Subjects
+                     .Where(x => x.Value.GroupId == id))
+        {
+            i.Value.GroupId = Guid.Empty;
+        }
+
+        SubjectGroups.Remove(id);
+    }
+
     internal void NotifyPropertyChanged(string propertyName)
     {
         OnPropertyChanged(propertyName);
@@ -192,6 +208,20 @@ public class Profile : ObservableRecipient
             _subjects = value;
             OnPropertyChanged();
             RefreshTimeLayouts();
+        }
+    }
+
+    /// <summary>
+    /// 存储的科目分组字典，键为GUID
+    /// </summary>
+    public ObservableOrderedDictionary<Guid, SubjectGroup> SubjectGroups
+    {
+        get => _subjectGroups;
+        set
+        {
+            if (Equals(value, _subjectGroups)) return;
+            _subjectGroups = value;
+            OnPropertyChanged();
         }
     }
 

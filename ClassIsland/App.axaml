@@ -8,6 +8,7 @@
          xmlns:styling="clr-namespace:FluentAvalonia.Styling;assembly=FluentAvalonia"
          xmlns:cstyling="clr-namespace:ClassIsland.Styling"
          xmlns:enums="clr-namespace:ClassIsland.Core.Enums;assembly=ClassIsland.Core"
+         xmlns:profile="clr-namespace:ClassIsland.Models.Profile"
          Name="ClassIsland">
     <NativeMenu.Menu>
         <NativeMenu>
@@ -27,12 +28,22 @@
             <StyleInclude Source="/Controls/WorkflowProgressIndicatorControl.axaml"/>
             <StyleInclude Source="/Controls/WorkflowProgressIndicatorItemControl.axaml"/>
             <StyleInclude Source="/Controls/EditMode/EditableComponentsListBox.axaml"/>
+            <StyleInclude Source="/Controls/SubjectSelectionStyles.axaml"/>
 
             <Style Selector=":is(ci|MyWindow)">
                 <Setter Property="Icon" Value="/Assets/AppLogo.png"/>
             </Style>
         </cstyling:ResourceLookupCachingStyles>
     </ci:AppBase.Styles>
+    <Application.DataTemplates>
+        <!-- 各科目选择器的 ItemTemplate 只匹配科目，分组标题统一使用此模板 -->
+        <DataTemplate DataType="profile:SubjectGroupHeaderItem">
+            <TextBlock Text="{Binding Group.Name}"
+                       Classes="subject-group-header"
+                       Classes.ungrouped="{Binding IsUngrouped}"
+                       Classes.custom-color="{Binding Group.Color, Converter={x:Static converters:SubjectGroupColorConverters.IsCustomColor}}"/>
+        </DataTemplate>
+    </Application.DataTemplates>
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>

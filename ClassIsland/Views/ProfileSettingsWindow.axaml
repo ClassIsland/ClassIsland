@@ -43,6 +43,9 @@
         <ci:CustomKeyDictionaryValueConverter x:TypeArguments="system:Guid, profile:Subject"
                                               x:Key="SubjectIdToSubjectConverter"
                                               Dictionary="{Binding ViewModel.ProfileService.Profile.Subjects}"/>
+        <ci:CustomKeyDictionaryValueConverter x:TypeArguments="system:Guid, profile:SubjectGroup"
+                                              x:Key="SubjectGroupIdToSubjectGroupConverter"
+                                              Dictionary="{Binding ViewModel.ProfileService.Profile.SubjectGroups}"/>
         <ci:CustomKeyDictionaryValueConverter x:TypeArguments="system:Guid, profile:ClassPlanGroup"
                                               x:Key="ClassPlanGroupIdToClassPlanGroupConverter"
                                               Dictionary="{Binding ViewModel.ProfileService.Profile.ClassPlanGroups}"/>
@@ -264,6 +267,48 @@
             </StackPanel>
         </ScrollViewer>
         
+        <!-- “编辑科目”选项卡标题，可切换科目分组的排列方式 -->
+        <DataTemplate x:Key="SubjectSelectionTabHeaderTemplate">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+                <TextBlock Text="{Binding}" VerticalAlignment="Center" Margin="0 0 4 0"/>
+                <RadioButton Theme="{StaticResource TransparentToggleButton}"
+                             Width="24" Height="24" Padding="2"
+                             ToolTip.Tip="堆叠模式" AutomationProperties.Name="堆叠模式"
+                             IsChecked="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SettingsService.Settings.IsProfileEditorSubjectGroupRowModeEnabled, Mode=TwoWay, Converter={StaticResource InvertBooleanConverter}}">
+                    <ci:FluentIcon Glyph="{ci:FI StackRegular}" FontSize="14"/>
+                </RadioButton>
+                <RadioButton Theme="{StaticResource TransparentToggleButton}"
+                             Width="24" Height="24" Padding="2"
+                             ToolTip.Tip="分行模式" AutomationProperties.Name="分行模式"
+                             IsChecked="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SettingsService.Settings.IsProfileEditorSubjectGroupRowModeEnabled, Mode=TwoWay}">
+                    <ci:FluentIcon Glyph="{ci:FI LayoutRowThreeRegular}" FontSize="14"/>
+                </RadioButton>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- 科目分组信息 -->
+        <ScrollViewer x:Key="SubjectGroupInfoEditor" Width="332" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="16"
+                        Spacing="8"
+                        DataContext="{Binding ViewModel.SelectedSubjectGroup}">
+                <TextBlock Text="分组信息" Theme="{StaticResource SubtitleTextBlockStyle}"/>
+                <ci:Field Label="名称">
+                    <TextBox Margin="0 4 0 0"
+                             Text="{Binding Name}"/>
+                </ci:Field>
+                <ci:Field Label="分组标题颜色">
+                    <StackPanel Spacing="4">
+                        <CheckBox Content="跟随主题强调色"
+                                  IsChecked="{Binding Color, Mode=OneWay, Converter={x:Static converters:SubjectGroupColorConverters.IsDefaultColor}}"
+                                  Click="CheckBoxSubjectGroupDefaultColor_OnClick"/>
+                        <ColorPicker HorizontalAlignment="Left"
+                                     IsVisible="{Binding Color, Converter={x:Static converters:SubjectGroupColorConverters.IsCustomColor}}"
+                                     Color="{Binding Color, Mode=TwoWay, Converter={StaticResource StringToColorConverter}}"/>
+                    </StackPanel>
+                </ci:Field>
+            </StackPanel>
+        </ScrollViewer>
+
         <ci:PreventNullConverter x:Key="PreventNullConverter" />
         <Grid  Margin="16" Width="300" x:Key="TemporaryClassPlan">
             <Grid RowDefinitions="Auto,*,Auto">
@@ -453,11 +498,12 @@
                 <ci:Field Label="换课成…">
                     <ComboBox HorizontalAlignment="Stretch"
                               Margin="0 0 0 8"
-                              ItemsSource="{Binding ViewModel.Subjects.List, UpdateSourceTrigger=PropertyChanged}"
+                              Classes="subject-selection"
+                              ItemsSource="{Binding ViewModel.SubjectSelections.Items}"
                               SelectedValueBinding="{Binding Key}"
                               SelectedValue="{Binding ViewModel.TargetSubjectIndex}">
                         <ComboBox.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate DataType="profile2:SubjectSelectionItem">
                                 <TextBlock Text="{Binding Value.Name}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
@@ -1129,7 +1175,8 @@
                                                                             </Style>
                                                                         </Grid.Styles>
                                                                         <ComboBox
-                                                                            ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.Subjects.List}"
+                                                                            Classes="subject-selection"
+                                                                            ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SubjectSelections.Items}"
                                                                             SelectedValue="{Binding SubjectId}"
                                                                             HorizontalAlignment="Stretch"
                                                                             SelectedValueBinding="{Binding Key}"
@@ -1140,7 +1187,7 @@
                                                                                 </BehaviorCollection>
                                                                             </Interaction.Behaviors>
                                                                             <ComboBox.ItemTemplate>
-                                                                                <DataTemplate>
+                                                                                <DataTemplate DataType="profile2:SubjectSelectionItem">
                                                                                     <TextBlock Text="{Binding Value.Name}"
                                                                                         Margin="0 4 0 0" />
                                                                                 </DataTemplate>
@@ -1160,13 +1207,15 @@
                                                 <ci:ReusableTabControl Grid.Row="0" Grid.Column="2" Classes="compact"
                                                             Grid.RowSpan="2"
                                                             Padding="0">
-                                                    <TabItem Header="编辑科目">
+                                                    <TabItem Header="编辑科目" AutomationProperties.Name="编辑科目"
+                                                             HeaderTemplate="{StaticResource SubjectSelectionTabHeaderTemplate}">
                                                         <Grid RowDefinitions="*, Auto">
                                                             <ListBox
                                                                 Grid.Row="0"
+                                                                Classes="subject-selection"
                                                                 SelectedValue="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SelectedClassInfo.SubjectId, Mode=OneWay}"
                                                                 SelectedValueBinding="{Binding Key}"
-                                                                ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.Subjects.List}">
+                                                                ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SubjectSelections.Items}">
                                                                 <ListBox.Styles>
                                                                     <Style Selector="ListBoxItem">
                                                                         <Setter Property="MinWidth" Value="0" />
@@ -1175,11 +1224,13 @@
                                                                 </ListBox.Styles>
                                                                 <ListBox.ItemsPanel>
                                                                     <ItemsPanelTemplate>
-                                                                        <WrapPanel Classes="animated-resize" />
+                                                                        <controls1:SubjectSelectionWrapPanel
+                                                                            Classes="animated-resize"
+                                                                            IsGroupRowMode="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SettingsService.Settings.IsProfileEditorSubjectGroupRowModeEnabled}" />
                                                                     </ItemsPanelTemplate>
                                                                 </ListBox.ItemsPanel>
                                                                 <ListBox.ItemTemplate>
-                                                                    <DataTemplate>
+                                                                    <DataTemplate DataType="profile2:SubjectSelectionItem">
                                                                         <Border Background="Transparent"
                                                                                 PointerReleased="InputElementSubjectItem_OnTapped"
                                                                                 PointerPressed="InputElementSubjectItem_OnPointerPressed"
@@ -1308,14 +1359,16 @@
                                     <ci:ReusableTabControl Grid.Row="1" Grid.Column="2" Classes="compact tag-SubjectsInput"
                                                 IsEnabled="{Binding !ViewModel.ManagementService.Policy.DisableProfileClassPlanEditing}"
                                                 Padding="0">
-                                        <TabItem Header="编辑科目">
+                                        <TabItem Header="编辑科目" AutomationProperties.Name="编辑科目"
+                                                 HeaderTemplate="{StaticResource SubjectSelectionTabHeaderTemplate}">
                                             <Grid RowDefinitions="*, Auto">
                                                 <ListBox
                                                     Grid.Row="0"
                                                     IsEnabled="{Binding !ViewModel.SelectedClassInfo.IsEmpty}"
+                                                    Classes="subject-selection"
                                                     SelectedValue="{Binding ViewModel.SelectedClassInfo.SubjectId, Mode=OneWay}"
                                                     SelectedValueBinding="{Binding Key}"
-                                                    ItemsSource="{Binding ViewModel.Subjects.List}">
+                                                    ItemsSource="{Binding ViewModel.SubjectSelections.Items}">
                                                     <ListBox.Styles>
                                                         <Style Selector="ListBoxItem">
                                                             <Setter Property="MinWidth" Value="0" />
@@ -1324,11 +1377,13 @@
                                                     </ListBox.Styles>
                                                     <ListBox.ItemsPanel>
                                                         <ItemsPanelTemplate>
-                                                            <WrapPanel Classes="animated-resize" />
+                                                            <controls1:SubjectSelectionWrapPanel
+                                                                Classes="animated-resize"
+                                                                IsGroupRowMode="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SettingsService.Settings.IsProfileEditorSubjectGroupRowModeEnabled}" />
                                                         </ItemsPanelTemplate>
                                                     </ListBox.ItemsPanel>
                                                     <ListBox.ItemTemplate>
-                                                        <DataTemplate>
+                                                        <DataTemplate DataType="profile2:SubjectSelectionItem">
                                                             <Border Background="Transparent"
                                                                     PointerReleased="InputElementSubjectItem_OnTapped"
                                                                     PointerPressed="InputElementSubjectItem_OnPointerPressed"
@@ -1828,11 +1883,12 @@
                                                     <ci:IconText Glyph="&#xE47A;" Text="默认课程"  />
                                                     <ComboBox
                                                         HorizontalAlignment="Stretch"
-                                                        ItemsSource="{Binding ViewModel.Subjects.List, UpdateSourceTrigger=PropertyChanged}"
+                                                        Classes="subject-selection"
+                                                        ItemsSource="{Binding ViewModel.SubjectSelections.Items}"
                                                         SelectedValueBinding="{Binding Key}"
                                                         SelectedValue="{Binding ViewModel.SelectedTimePoint.DefaultClassId}">
                                                         <ComboBox.ItemTemplate>
-                                                            <DataTemplate>
+                                                            <DataTemplate DataType="profile2:SubjectSelectionItem">
                                                                 <TextBlock Text="{Binding Value.Name}" />
                                                             </DataTemplate>
                                                         </ComboBox.ItemTemplate>
@@ -2111,13 +2167,14 @@
                                             </DataGridTemplateColumn.CellTemplate>
                                             <DataGridTemplateColumn.CellEditingTemplate>
                                                 <DataTemplate>
-                                                    <ComboBox ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.ScheduleItemSubjects.List}"
+                                                    <ComboBox Classes="subject-selection"
+                                                              ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.ScheduleItemSubjectSelections.Items}"
                                                               SelectedValue="{Binding Value.SubjectId, Mode=TwoWay}"
                                                               SelectedValueBinding="{Binding Key}"
                                                               HorizontalAlignment="Stretch"
                                                               Margin="0 -4">
                                                         <ComboBox.ItemTemplate>
-                                                            <DataTemplate>
+                                                            <DataTemplate DataType="profile2:SubjectSelectionItem">
                                                                 <TextBlock Text="{Binding Value.Name}"/>
                                                             </DataTemplate>
                                                         </ComboBox.ItemTemplate>
@@ -2259,12 +2316,13 @@
                                                 </controls:FAInfoBar.ActionButton>
                                             </controls:FAInfoBar>
                                             <ci:Field Label="科目">
-                                                <ComboBox ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.ScheduleItemSubjects.List}"
+                                                <ComboBox Classes="subject-selection"
+                                                          ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.ScheduleItemSubjectSelections.Items}"
                                                           SelectedValue="{Binding SubjectId, Mode=TwoWay}"
                                                           SelectedValueBinding="{Binding Key}"
                                                           HorizontalAlignment="Stretch">
                                                     <ComboBox.ItemTemplate>
-                                                        <DataTemplate>
+                                                        <DataTemplate DataType="profile2:SubjectSelectionItem">
                                                             <TextBlock Text="{Binding Value.Name}"/>
                                                         </DataTemplate>
                                                     </ComboBox.ItemTemplate>
@@ -2303,13 +2361,16 @@
                     <ci:Lazy>
                         <Grid RowDefinitions="Auto,*">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition/>
+                                <ColumnDefinition Width="180" MinWidth="120" MaxWidth="260"/>
                                 <ColumnDefinition Width="5"/>
-                                <ColumnDefinition Width="450" MaxWidth="500" MinWidth="200"/>
+                                <ColumnDefinition MinWidth="200"/>
+                                <ColumnDefinition Width="5"/>
+                                <ColumnDefinition MinWidth="200" MaxWidth="500"/>
                             </Grid.ColumnDefinitions>
                             <!-- 科目操作 -->
-                            <controls:FACommandBar Grid.Column="0" Grid.ColumnSpan="3"
+                            <controls:FACommandBar Grid.Column="0" Grid.ColumnSpan="5"
                                      Grid.Row="0" DefaultLabelPosition="Right"
+                                     Classes="hide-popup-indicator"
                                      IsEnabled="{Binding ViewModel.ManagementService.Policy.DisableProfileSubjectsEditing, Converter={StaticResource BooleanToBooleanReConverter}}">
                                 <controls:FACommandBar.PrimaryCommands>
                                     <controls:FACommandBarButton Click="ButtonAddSubject_OnClick" ToolTip.Tip="新建一个科目。"
@@ -2321,14 +2382,60 @@
                                     <controls:FACommandBarButton Click="ButtonDeleteSubject_OnClick" ToolTip.Tip="删除选中的科目。"
                                                                IsEnabled="{Binding ViewModel.SelectedSubjectKvp, Converter={x:Static ObjectConverters.IsNotNull}}"
                                                                IconSource="{ci:FluentIconSource &#xE61D;}" Label="删除"/>
+                                    <controls:FACommandBarSeparator/>
+                                    <controls:FACommandBarButton Click="ButtonAddSubjectGroup_OnClick" ToolTip.Tip="新建一个科目分组。"
+                                                               IconSource="{ci:FluentIconSource {ci:FI AddRegular}}" Label="添加分组"/>
+                                    <controls:FACommandBarButton ToolTip.Tip="应用预设科目分组。"
+                                                               IconSource="{ci:FluentIconSource {ci:FI GroupListRegular}}" Label="分科预设">
+                                        <controls:FACommandBarButton.Flyout>
+                                            <MenuFlyout>
+                                                <MenuItem Header="小学" Tag="{x:Static profile2:SubjectGroupPreset.Primary}"
+                                                          Click="MenuItemApplySubjectGroupPreset_OnClick"/>
+                                                <MenuItem Header="初中" Tag="{x:Static profile2:SubjectGroupPreset.Middle}"
+                                                          Click="MenuItemApplySubjectGroupPreset_OnClick"/>
+                                                <MenuItem Header="高中" Tag="{x:Static profile2:SubjectGroupPreset.High}"
+                                                          Click="MenuItemApplySubjectGroupPreset_OnClick"/>
+                                            </MenuFlyout>
+                                        </controls:FACommandBarButton.Flyout>
+                                    </controls:FACommandBarButton>
+                                    <controls:FACommandBarButton Click="ButtonEditSubjectGroupInfo_OnClick" ToolTip.Tip="查看并编辑选中科目分组的信息。"
+                                                               IsEnabled="{Binding ViewModel.SelectedSubjectGroup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                               IconSource="{ci:FluentIconSource {ci:FI InfoRegular}}" Label="分组信息"/>
+                                    <controls:FACommandBarButton Click="ButtonDeleteSubjectGroup_OnClick" ToolTip.Tip="删除选中的科目分组。"
+                                                               IsEnabled="{Binding ViewModel.SelectedSubjectGroup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                               IconSource="{ci:FluentIconSource {ci:FI DeleteRegular}}" Label="删除分组"/>
                                 </controls:FACommandBar.PrimaryCommands>
                             </controls:FACommandBar>
+                            <!-- 分组选择 -->
+                            <Grid Grid.Row="1" Grid.Column="0" Margin="0 0 3 0" RowDefinitions="Auto,*">
+                                <TextBlock Text="科目分组"
+                                           Theme="{StaticResource SubtitleTextBlockStyle}"
+                                           Margin="8 8 8 4"/>
+                                <ListBox Grid.Row="1"
+                                         Margin="4 0"
+                                         SelectionMode="AlwaysSelected"
+                                         SelectedValue="{Binding ViewModel.SelectedSubjectGroupId}"
+                                         SelectedValueBinding="{Binding Key}"
+                                         ItemsSource="{Binding ViewModel.SubjectGroupFilters}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Value.Name}"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+
+                            <!-- Gutter -->
+                            <GridSplitter Grid.Row="1"
+                                          Grid.Column="1"
+                                          Width="5" HorizontalAlignment="Stretch"/>
+
                             <!-- 科目选择 -->
-                            <Grid Grid.Row="1" Grid.Column="0" Margin="0 0 3 0">
+                            <Grid Grid.Row="1" Grid.Column="2" Margin="0 0 3 0">
                                 <!-- 科目 -->
                                 <DataGrid Grid.Row="0"
                                           x:Name="DataGridSubjects"
-                                          ItemsSource="{Binding ViewModel.Subjects.List}"
+                                          ItemsSource="{Binding ViewModel.FilteredSubjects}"
                                           AutoGenerateColumns="False"
                                           IsReadOnly="{Binding ViewModel.ManagementService.Policy.DisableProfileSubjectsEditing}"
                                           SelectedItem="{Binding ViewModel.SelectedSubjectKvp}"
@@ -2421,6 +2528,37 @@
                                                             Header="科目名"/>
                                         <DataGridTextColumn Binding="{Binding Value.Initial, Mode=TwoWay}"
                                                                 Header="简称"/>
+                                        <DataGridTemplateColumn Header="分组" MinWidth="100">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <ContentControl
+                                                        Content="{Binding Value.GroupId, Converter={StaticResource SubjectGroupIdToSubjectGroupConverter}, TargetNullValue={x:Static profile:SubjectGroup.Ungrouped}}"
+                                                        VerticalAlignment="Center" Margin="6 0">
+                                                        <ContentControl.ContentTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Name}"/>
+                                                            </DataTemplate>
+                                                        </ContentControl.ContentTemplate>
+                                                    </ContentControl>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                            <DataGridTemplateColumn.CellEditingTemplate>
+                                                <DataTemplate>
+                                                    <ComboBox ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SubjectGroups.List}"
+                                                              SelectedValue="{Binding Value.GroupId, Mode=TwoWay}"
+                                                              SelectedValueBinding="{Binding Key}"
+                                                              PlaceholderText="未分组"
+                                                              HorizontalAlignment="Stretch"
+                                                              Margin="0 -4">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Value.Name}"/>
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellEditingTemplate>
+                                        </DataGridTemplateColumn>
                                         <DataGridCheckBoxColumn Binding="{Binding Value.IsOutDoor, Mode=TwoWay}"
                                                                     Header="户外课程？"/>
                                         <DataGridTextColumn Binding="{Binding Value.TeacherName, Mode=TwoWay}"
@@ -2433,12 +2571,12 @@
 
                             <!-- Gutter -->
                             <GridSplitter Grid.Row="1"
-                                          Grid.Column="1"
+                                          Grid.Column="3"
                                           MaxWidth="500"
                                           Width="5" HorizontalAlignment="Stretch"/>
 
                             <!-- 科目编辑 -->
-                            <ci:Emptiable Grid.Row="1" Grid.Column="2" 
+                            <ci:Emptiable Grid.Row="1" Grid.Column="4"
                                           IsDirectContentMode="True"
                                           Data="{Binding ViewModel.SelectedSubject}">
                                 <Grid Margin="3 0 0 0"
@@ -2469,6 +2607,21 @@
                                                     <ColorPicker Color="{Binding ColorHex, Mode=TwoWay, Converter={StaticResource StringToColorConverter}}"/>
                                                 </ci:Field>
                                             </Grid>
+                                            <!-- 分组 -->
+                                            <ci:Field Label="分组">
+                                                <!-- 直接绑定 GroupId 时，切换到所属分组已不存在的科目会残留上一个科目的分组 -->
+                                                <ComboBox ItemsSource="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SubjectGroups.List}"
+                                                          SelectedValue="{Binding $parent[views:ProfileSettingsWindow].ViewModel.SelectedSubject.GroupId, Mode=TwoWay}"
+                                                          SelectedValueBinding="{Binding Key}"
+                                                          PlaceholderText="未分组"
+                                                          HorizontalAlignment="Stretch">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding Value.Name}"/>
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </ci:Field>
                                             <!-- 科任老师 -->
                                             <ci:Field Label="科任老师">
                                                 <TextBox Text="{Binding TeacherName}" />

@@ -56,6 +56,14 @@ public partial class ClassChangingWindow : ViewBase
     {
         DataContext = this;
         InitializeComponent();
+        Closed += ClassChangingWindow_OnClosed;
+    }
+
+    private void ClassChangingWindow_OnClosed(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.Subjects.Dispose();
+        ViewModel.SubjectSelections.Dispose();
+        Closed -= ClassChangingWindow_OnClosed;
     }
 
     private void Selector_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
